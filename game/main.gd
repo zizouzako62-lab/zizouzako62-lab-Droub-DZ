@@ -34,7 +34,7 @@ var frame = 0
 func _ready():
 	if not capture and not bench: d.restore()
 	if capture:
-		d.p=Vector2(0,-32)
+		d.p=Vector2(0,-18)
 		if "--pass" in OS.get_cmdline_user_args():
 			d.p=d.nodes[17]
 			d.yaw=d.p.direction_to(d.nodes[18]).angle()+PI/2
@@ -42,9 +42,10 @@ func _ready():
 		d.engine=true
 		d.lights=1
 		d.speed=15
+		for i in 62: d.step(1.0/60,0,0,false,false)
 	atlas.build(d,catalog)
 	d.locate()
-	if d.away and atlas.first:
+	if d.away!=Vector2.ZERO and atlas.first:
 		d.p=d.away
 		d.away=Vector2.ZERO
 	elif d.near.d>12:
@@ -180,7 +181,7 @@ func _physics_process(dt):
 			if z>=-389 and z< -388 and fmod(d.clock*3,24)<9: continue
 			traffic_z[i]=z+dt*(8+i) if z< -85 else -1450
 	autosave+=dt
-	if not capture and autosave>10 and d.race<0:
+	if autosave>10 and d.race<0:
 		d.save_game()
 		autosave=0
 
