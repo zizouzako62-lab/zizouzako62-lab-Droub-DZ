@@ -130,6 +130,7 @@ func setup(d):
 		road(d.nodes[r[0]],d.nodes[r[1]],r,d)
 	garage()
 	workshop()
+	districts(d)
 	flush()
 
 func mountains():
@@ -355,6 +356,7 @@ func vehicle(tint,id=0,hero=false,plate="10"):
 	box(car,Vector3(0,.807,1.99),Vector3(.105,.105,.036),silver).rotation.z=.785
 	box(car,Vector3(0,.31,-2.02),Vector3(1.51,.16,.08),trim)
 	if id%10 in [1,2,8]: box(car,Vector3(0,1.04,1.88),Vector3(1.87,.075,.31),trim)
+	car.set_meta("flash",head)
 	if hero:
 		var l = label(car,"4125  126  "+plate,Vector3(0,.59,2.027),.084)
 		l.modulate = Color.BLACK
@@ -372,3 +374,33 @@ func vehicle(tint,id=0,hero=false,plate="10"):
 		car.add_child(beam)
 		car.set_meta("beam",beam)
 	return car
+
+func districts(d):
+	for pair in [[26,"Lakhdaria  /  الأخضرية"],[28,"Aïn Bessem  /  عين بسام"],[33,"Sour El Ghozlane  /  سور الغزلان"],[10,"M’Chedallah  /  مشدالة"],[18,"Tikjda  /  تيكجدة"],[22,"Tilesdit  /  تلسديت"],[1,"CAFÉ 10  /  قهوة"]]:
+		var at=world(d.nodes[pair[0]]+Vector2(11,-13))
+		block(at+Vector3.UP*2,Vector3(.17,4,.17),"546369")
+		block(at+Vector3.UP*3.7,Vector3(12,1.4,.22),"155554")
+		label(self,pair[1],at+Vector3(0,3.7,.14),.64)
+	for i in d.viewpoints:
+		var at=world(d.nodes[i])
+		for side in [-1,1]:
+			block(at+Vector3(9*side,2.5,0),Vector3(.25,5,.25),mat("ffba47",0,.4,1.6))
+	box(self,Vector3(1840,2,-2100),Vector3(680,.75,550),mat("267188",.22,.18))
+	for i in 30:
+		tree(Vector3(1525+rng.randf_range(-20,22),8,-2120+i*6),true)
+	block(Vector3(575,7,-48),Vector3(2.2,15,2.2),"b8a584",0,0,1)
+	block(Vector3(575,15,-48),Vector3(8,5,8),"f5d1ae",0,0,3)
+	block(Vector3(575,18,-48),Vector3(8.3,1.3,8.3),"a5543a",0,0,2)
+	block(Vector3(579,2,-64),Vector3(12,5,4),"d4a56c")
+	block(Vector3(579,2,-66.1),Vector3(4.2,4,.24),"416993")
+	for i in 7: tree(Vector3(510+i*8,0,-62),false)
+	var a=d.nodes[23]
+	var b=d.nodes[24]
+	var dir=a.direction_to(b)
+	var yaw=-dir.angle()-PI/2
+	for i in range(2,14):
+		var mid=world(a.lerp(b,i/16.0))
+		for side in [-1,1]:
+			block(mid+Basis(Vector3.UP,yaw)*Vector3(10.6*side,3,0),Vector3(.7,7,21),"6c645c",yaw)
+		block(mid+Vector3.UP*6.5,Vector3(23,1,21),"706961",yaw)
+		block(mid+Vector3.UP*5.95,Vector3(3,.15,.55),light_mat,yaw)

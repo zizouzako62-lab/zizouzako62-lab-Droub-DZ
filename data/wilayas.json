@@ -1,0 +1,1119 @@
+[
+  {
+    "code": "01",
+    "ar": "أدرار",
+    "town": "Adrar",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "02",
+    "ar": "الشلف",
+    "town": "Chlef",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "03",
+    "ar": "الأغواط",
+    "town": "Laghouat",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "04",
+    "ar": "أم البواقي",
+    "town": "Oum El Bouaghi",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "05",
+    "ar": "باتنة",
+    "town": "Batna",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "06",
+    "ar": "بجاية",
+    "town": "Béjaïa",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "07",
+    "ar": "بسكرة",
+    "town": "Biskra",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "08",
+    "ar": "بشار",
+    "town": "Béchar",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "09",
+    "ar": "البليدة",
+    "town": "Blida",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "10",
+    "ar": "البويرة",
+    "town": "Bouira",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "FREE",
+    "road": "Bouira loop",
+    "landmark": "Tilesdit study",
+    "activity": "Houma Sprint",
+    "garage": "Atelier 10",
+    "status": "prototype",
+    "drive_test": "local loop only"
+  },
+  {
+    "code": "11",
+    "ar": "تمنراست",
+    "town": "Tamanrasset",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "12",
+    "ar": "تبسة",
+    "town": "Tébessa",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "13",
+    "ar": "تلمسان",
+    "town": "Tlemcen",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "14",
+    "ar": "تيارت",
+    "town": "Tiaret",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "15",
+    "ar": "تيزي وزو",
+    "town": "Tizi Ouzou",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "16",
+    "ar": "الجزائر",
+    "town": "Alger",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "17",
+    "ar": "الجلفة",
+    "town": "Djelfa",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "18",
+    "ar": "جيجل",
+    "town": "Jijel",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "19",
+    "ar": "سطيف",
+    "town": "Sétif",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "20",
+    "ar": "سعيدة",
+    "town": "Saïda",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "21",
+    "ar": "سكيكدة",
+    "town": "Skikda",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "22",
+    "ar": "سيدي بلعباس",
+    "town": "Sidi Bel Abbès",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "23",
+    "ar": "عنابة",
+    "town": "Annaba",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "24",
+    "ar": "قالمة",
+    "town": "Guelma",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "25",
+    "ar": "قسنطينة",
+    "town": "Constantine",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "26",
+    "ar": "المدية",
+    "town": "Médéa",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "27",
+    "ar": "مستغانم",
+    "town": "Mostaganem",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "28",
+    "ar": "المسيلة",
+    "town": "M'Sila",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "29",
+    "ar": "معسكر",
+    "town": "Mascara",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "30",
+    "ar": "ورقلة",
+    "town": "Ouargla",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "31",
+    "ar": "وهران",
+    "town": "Oran",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "32",
+    "ar": "البيض",
+    "town": "El Bayadh",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "33",
+    "ar": "إليزي",
+    "town": "Illizi",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "34",
+    "ar": "برج بوعريريج",
+    "town": "Bordj Bou Arréridj",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "35",
+    "ar": "بومرداس",
+    "town": "Boumerdès",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "36",
+    "ar": "الطارف",
+    "town": "El Tarf",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "37",
+    "ar": "تندوف",
+    "town": "Tindouf",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "38",
+    "ar": "تيسمسيلت",
+    "town": "Tissemsilt",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "39",
+    "ar": "الوادي",
+    "town": "El Oued",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "40",
+    "ar": "خنشلة",
+    "town": "Khenchela",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "41",
+    "ar": "سوق أهراس",
+    "town": "Souk Ahras",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "42",
+    "ar": "تيبازة",
+    "town": "Tipaza",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "43",
+    "ar": "ميلة",
+    "town": "Mila",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "44",
+    "ar": "عين الدفلى",
+    "town": "Aïn Defla",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "45",
+    "ar": "النعامة",
+    "town": "Naâma",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "46",
+    "ar": "عين تموشنت",
+    "town": "Aïn Témouchent",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "47",
+    "ar": "غرداية",
+    "town": "Ghardaïa",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "48",
+    "ar": "غليزان",
+    "town": "Relizane",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "49",
+    "ar": "تيميمون",
+    "town": "Timimoun",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "50",
+    "ar": "برج باجي مختار",
+    "town": "Bordj Badji Mokhtar",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "51",
+    "ar": "أولاد جلال",
+    "town": "Ouled Djellal",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "52",
+    "ar": "بني عباس",
+    "town": "Béni Abbès",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "53",
+    "ar": "إن صالح",
+    "town": "In Salah",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "54",
+    "ar": "إن قزام",
+    "town": "In Guezzam",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "55",
+    "ar": "توقرت",
+    "town": "Touggourt",
+    "aliases": [
+      "تقرت"
+    ],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "56",
+    "ar": "جانت",
+    "town": "Djanet",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "57",
+    "ar": "المغير",
+    "town": "El M'Ghair",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "58",
+    "ar": "المنيعة",
+    "town": "El Meniaa",
+    "aliases": [],
+    "sources": [
+      "brief"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "59",
+    "ar": "أفلو",
+    "town": "Aflou",
+    "aliases": [],
+    "sources": [
+      "brief",
+      "JO58-p9"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "60",
+    "ar": "بريكة",
+    "town": "Barika",
+    "aliases": [],
+    "sources": [
+      "brief",
+      "JO58-p9"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "61",
+    "ar": "القنطرة",
+    "town": "El Kantara",
+    "aliases": [],
+    "sources": [
+      "brief",
+      "JO58-p9"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "62",
+    "ar": "بئر العاتر",
+    "town": "Bir El Ater",
+    "aliases": [],
+    "sources": [
+      "brief",
+      "JO58-p9"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "63",
+    "ar": "العريشة",
+    "town": "El Aricha",
+    "aliases": [],
+    "sources": [
+      "brief",
+      "JO58-p9"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "64",
+    "ar": "قصر الشلالة",
+    "town": "Ksar Chellala",
+    "aliases": [],
+    "sources": [
+      "brief",
+      "JO58-p9"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "65",
+    "ar": "عين وسارة",
+    "town": "Aïn Ouessara",
+    "aliases": [],
+    "sources": [
+      "brief",
+      "JO58-p9"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "66",
+    "ar": "مسعد",
+    "town": "Messaad",
+    "aliases": [],
+    "sources": [
+      "brief",
+      "JO58-p9"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "67",
+    "ar": "قصر البخاري",
+    "town": "Ksar El Boukhari",
+    "aliases": [],
+    "sources": [
+      "brief",
+      "JO58-p9"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "68",
+    "ar": "بوسعادة",
+    "town": "Bou Saada",
+    "aliases": [],
+    "sources": [
+      "brief",
+      "JO58-p9"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  },
+  {
+    "code": "69",
+    "ar": "الأبيض سيدي الشيخ",
+    "town": "El Abiodh Sidi Cheikh",
+    "aliases": [],
+    "sources": [
+      "brief",
+      "JO58-p9"
+    ],
+    "package": "DZ_MAP_FULL",
+    "road": null,
+    "landmark": null,
+    "activity": null,
+    "garage": null,
+    "status": "unbuilt",
+    "drive_test": "pending"
+  }
+]

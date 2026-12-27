@@ -45,9 +45,34 @@ var manual = false
 var tc = true
 var abs_on = true
 var stats = {"power":6.6,"grip":1.0,"top":49.0}
+var views = []
+var found = false
+var repairs = []
+var revealed = false
+var flashes = -10.0
+var parked_id = ""
+var plate = 10
+var color_index = 0
+var drift = 0.0
+var branch = ""
+var viewpoints = {6:"Cedar Pass",18:"Tikjda",22:"Tilesdit"}
 var slot = "user://bouira.save"
 
 func _init():
+	nodes.append_array([Vector2(550,-2150),Vector2(640,-2450),Vector2(850,-2660),Vector2(1130,-2630),Vector2(1340,-2400),Vector2(1430,-2100),Vector2(1110,-2890),Vector2(1420,-2820),Vector2(1510,-2580)])
+	paths.append_array([[7,17,18,19,20,21,22,8],[19,23,24,25,21]])
+	# City loop and rural connectors. Each gate is an actual graph vertex.
+	nodes.append_array([Vector2(-400,-380),Vector2(-740,-720),Vector2(-750,-1200),Vector2(-490,-1510),Vector2(-160,-1530),Vector2(-460,-80),Vector2(-910,200),Vector2(-900,680),Vector2(-490,790),Vector2(-150,575),Vector2(0,280)])
+	paths.append_array([[1,26,27,28,29,30,4],[3,28],[26,31,32,33,34,35,36,15],[31,16]])
+	events.append_array([
+		{"title":"Workshop Circuit","ar":"حلبة الورشة","route":[11,3,4,5,6,7,8,9,10,11,3,4,5,6,7,8,9,10,11],"cash":2100,"ai":3},
+		{"title":"Tikjda Climb","ar":"طلعة تيكجدة","route":[7,17,18,19,23,24],"cash":1750,"ai":2},
+		{"title":"Tilesdit TT","ar":"سد تلسديت","route":[22,8,9,10,12],"cash":1650,"ai":0},
+		{"title":"Gravel Rally","ar":"رالي التراب","route":[12,13,14,15,16],"cash":1600,"ai":2},
+		{"title":"Drift • 20 pts","ar":"تحدي الانزلاق","route":[28,29,30,4,3,28],"cash":1850,"ai":0},
+		{"title":"Night Duel","ar":"تحدي الليل","route":[26,31,32,33,34,35,36],"cash":2400,"ai":1},
+		{"title":"Beat the Sunrise","ar":"سبق الشروق","route":[18,19,20,21,22],"cash":3000,"ai":0}
+	])
 	build_graph()
 
 func build_graph():
@@ -100,9 +125,44 @@ func site():
 				return i
 	return -1
 
+func night():
+	return clock>=1140 or clock<360
+
+func flash(now):
+	if race<0 and night() and absf(speed)<1.39 and p.distance_to(nodes[1])<18:
+		if now-flashes<1.3:
+			revealed=true
+			target=26
+			result="Two Flashes    /    Night Duel marked on GPS"
+			save_game()
+		flashes=now
+
+func explore():
+	if race>=0: return
+	for i in viewpoints:
+		if not views.has(i) and p.distance_to(nodes[i])<15:
+			views.append(i)
+			rep+=25
+			credits+=250
+			result=viewpoints[i]+"   /   +250 CR"
+			save_game()
+	if not found and p.distance_to(nodes[14])<15:
+		found=true
+		result="Zman 72    /    Finish three different events to restore"
+		save_game()
+
 func enter():
 	var id = site()
 	if id<0 or not engine: return
+	if id==6 and not revealed:
+		result="Locked   /   Double flash at Café 10 after dark"
+		return
+	if id==6 and not night(): clock=1200
+	if id==7:
+		clock=300
+		events[7].route=[18,19,20,21,22]
+	branch=""
+	drift=0
 	race = id
 	var e = events[id]
 	gate = 1
@@ -172,6 +232,15 @@ func tick_race(dt,old):
 		if crossed(prev,b.p,end,along):
 			b.i+=1
 			if b.i==path.size(): b.finish=elapsed
+	if race==5: drift+=abs(slip)*abs(speed)*dt
+	if race==7 and gate==2 and branch=="":
+		for opt in [20,23]:
+			if crossed(old,p,nodes[opt],nodes[19].direction_to(nodes[opt])):
+				branch="Forest" if opt==20 else "Tunnel"
+				if opt==23: e.route=[18,19,23,24,25,21,22]
+				gate+=1
+				return
+		return
 	var goal = nodes[path[gate]]
 	var dir = nodes[path[gate-1]].direction_to(goal)
 	wrong = speed>2 and fwd().dot(p.direction_to(goal))< -0.25
@@ -179,6 +248,11 @@ func tick_race(dt,old):
 		if gate+1<path.size():
 			gate+=1
 		else:
+			if (race==7 and (elapsed>=180 or branch=="")) or (race==5 and drift<20):
+				abort()
+				result="Challenge missed   /   Drive to start to retry"
+				return
+			if found and not repairs.has(race): repairs.append(race)
 			var rank = position_in_race()
 			var prize = int(e.cash/rank)
 			credits += prize
@@ -201,7 +275,7 @@ func step(dt,gas,turn,hand,nitro):
 	wet = move_toward(wet,1.0 if weather in [2,3,4] else 0.0,dt*(0.05 if weather in [2,3,4] else 0.012))
 	var old = p
 	var v = absf(speed)
-	var grip = stats.grip*(1-0.36*wet)*(0.58 if near.d>8 else 1.0)
+	var grip = stats.grip*(1-0.36*wet)*(0.64 if near.r[0] in [12,13,14] else 0.58 if near.d>8 else 1.0)
 	steer = move_toward(steer,turn,dt*(4.6 if turn==0 else 2.75))
 	braking = gas*speed<0
 	var active = engine and nitro and boost>0 and gas>0 and race<0
@@ -223,14 +297,15 @@ func step(dt,gas,turn,hand,nitro):
 	slip = lerpf(slip,spin*(0.52 if hand else 0.08 if tc else 0.22),minf(1,dt*6))
 	p += fwd().rotated(-slip)*speed*dt
 	locate()
-	if near.d>11 or (p.y>2.2 and abs(p.x)<8):
+	if near.d>11 or (p.y>6.1 and p.y<10 and abs(p.x)<5):
 		p = old
 		speed *= -0.18
 		locate()
 	tick_race(dt,old)
+	explore()
 
 func save_game():
-	var state = {"x":p.x,"z":p.y,"yaw":yaw,"car":car,"credits":credits,"rep":rep,"clock":clock,"weather":weather,"wet":wet,"best":best,"tune":tune}
+	var state = {"x":p.x,"z":p.y,"yaw":yaw,"car":car,"credits":credits,"rep":rep,"clock":clock,"weather":weather,"wet":wet,"best":best,"tune":tune,"views":views,"revealed":revealed,"repairs":repairs,"found":found,"parked_id":parked_id,"color_index":color_index,"plate":plate}
 	var f = FileAccess.open(slot+".new",FileAccess.WRITE)
 	if not f: return
 	f.store_var(state)

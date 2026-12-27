@@ -1,4 +1,15 @@
 extends Node3D
+var catalog=preload("res://game/catalog.gd").new()
+var ui=preload("res://game/panels.gd").new()
+var audio=preload("res://game/motor.gd").new()
+var capture="--capture" in OS.get_cmdline_user_args()
+var wipers=0
+var lens=0.0
+var age=0.0
+var traffic=[]
+var cafe
+var answer=-5.0
+var old_car
 var d = preload("res://game/drive.gd").new()
 var art = preload("res://game/art.gd").new()
 var hud = preload("res://game/hud.gd").new()
@@ -15,10 +26,25 @@ var autosave = 0.0
 var frame = 0
 
 func _ready():
-	d.restore()
+	if not capture: d.restore()
+	if capture:
+		d.p=Vector2(0,-32)
+		d.locate()
+		d.engine=true
+		d.lights=1
+		d.speed=15
 	add_child(art)
 	art.setup(d)
-	hero=art.vehicle(paint[0],0,true)
+	rebuild()
+	art.shutter.position.y=7.4 if d.p.length()>7 else 2.35
+	add_child(audio)
+	cafe=art.vehicle("316966",1)
+	cafe.position=Vector3(9,0,-375)
+	cafe.rotation.y=PI
+	old_car=art.vehicle("80513d",5)
+	old_car.position=Vector3(577,0,-70)
+	for j in 5:
+		traffic.append(art.vehicle(paint[j%4],j))
 	for i in 3:
 		rivals.append(art.vehicle(paint[i+1],i+1))
 		var parked=art.vehicle(paint[i+1],i+1)
@@ -34,36 +60,84 @@ func _ready():
 	add_child(hud)
 	hud.m=self
 	hud.font=art.font
+	add_child(ui)
+	ui.setup(self)
+
+func rebuild():
+	catalog.apply(d)
+	if hero: hero.queue_free()
+	var row=catalog.cars[catalog.index(d.car)]
+	hero=art.vehicle(paint[d.color_index],int(row.body),true,"%02d"%d.plate)
+
+func leave():
+	if d.race<0: d.save_game()
+	get_tree().quit()
+
+func photo_mode():
+	ui.close()
+	photo=not photo
 
 func prompt():
 	if d.crank>0: return "•   •   •"
 	if not d.engine: return "[ I ]    شعل الموتور     /     START ENGINE"
-	if d.result: return d.result
+	if d.result: return d.result+"     [ E ]"
+	if d.race<0 and d.p.length()<14: return "[ G ]   Garage   /   Choose your starter       [ W ]   Drive"
+	if cafe.visible and d.p.distance_to(d.nodes[1])<20: return "Café 10    /    Stop and tap B twice"
 	if d.race>=0: return ""
 	if d.site()>=0:
 		var e=d.events[d.site()]
-		return "%s   /   %s    •    %d CR\n[E]   ENTER     /    %d rivals     /    Open class"%[e.title,e.ar,e.cash,e.ai]
+		var km=0.0
+		for i in range(1,e.route.size()): km+=d.nodes[e.route[i-1]].distance_to(d.nodes[e.route[i]])
+		if d.site()==6 and not d.revealed: return "Locked    /    Flash twice at Café 10 after dark"
+		var extra="05:00  •  180s" if d.site()==7 else "Night" if d.site()==6 else forecasts[d.weather]
+		return "%s   /   %s    •    %d CR\n%.2f km   /   %s   /   Best   %.2f s\n[E]   ENTER     /    %d rivals     /    Open class"%[e.title,e.ar,e.cash,km/1000,extra,d.best.get(str(d.site()),0),e.ai]
 	return "[ M ]  GPS      /      [ C ]  Camera      /      [ L ]  Lights      /      [ R ]  Recover"
 
 func _input(e):
-	if not (e is InputEventKey and e.pressed and not e.echo): return
-	match e.keycode:
+	if e is InputEventJoypadButton and e.pressed:
+		var keys={JOY_BUTTON_A:KEY_E,JOY_BUTTON_X:KEY_I,JOY_BUTTON_Y:KEY_C,JOY_BUTTON_BACK:KEY_M,JOY_BUTTON_START:KEY_ESCAPE}
+		if e.button_index in keys and menu=="": action(keys[e.button_index])
+	if e is InputEventKey and e.pressed and not e.echo: action(e.keycode)
+
+func action(key):
+	if photo:
+		if key in [KEY_P,KEY_ESCAPE]: photo_mode()
+		return
+	if menu!="":
+		if key==KEY_ESCAPE or (key==KEY_M and menu=="map"): ui.close()
+		return
+	match key:
 		KEY_I: d.ignition()
 		KEY_L: d.lights=(d.lights+1)%4
 		KEY_C: cam=(cam+1)%4
 		KEY_R: d.recover()
+		KEY_G: ui.open_garage()
+		KEY_P: photo_mode()
+		KEY_V: wipers=(wipers+1)%3
+		KEY_B:
+			d.flash(age)
+			if d.result.begins_with("Two Flashes"): answer=age
+		KEY_Q: d.gear=maxi(1,d.gear-1)
+		KEY_F: d.gear=mini(6,d.gear+1)
 		KEY_E:
-			d.result=""
-			d.enter()
-		KEY_ESCAPE: d.abort()
-		KEY_M: d.target=0 if d.target==3 else 3
+			if d.result!="": d.result=""
+			else: d.enter()
+		KEY_ESCAPE: ui.show_menu("pause")
+		KEY_M:
+			if d.race<0: ui.show_menu("map")
 
 func held(k):
 	return Input.is_key_pressed(k)
 
 func _physics_process(dt):
 	if menu!="" or photo: return
-	d.step(dt,int(held(KEY_W))-int(held(KEY_S)),int(held(KEY_D))-int(held(KEY_A)),held(KEY_SPACE),held(KEY_SHIFT))
+	age+=dt
+	var gas=int(held(KEY_W))-int(held(KEY_S))+Input.get_joy_axis(0,JOY_AXIS_TRIGGER_RIGHT)-Input.get_joy_axis(0,JOY_AXIS_TRIGGER_LEFT)
+	var turn=Input.get_joy_axis(0,JOY_AXIS_LEFT_X)
+	if absf(turn)<.16: turn=0
+	turn+=int(held(KEY_D))-int(held(KEY_A))
+	d.step(dt,clampf(gas,-1,1),clampf(turn,-1,1),held(KEY_SPACE) or Input.is_joy_button_pressed(0,JOY_BUTTON_B),held(KEY_SHIFT))
+	if photo: return
 	autosave+=dt
 	if autosave>10 and d.race<0:
 		d.save_game()
@@ -74,6 +148,18 @@ func _notification(what):
 
 func _process(dt):
 	art.lighting(d,dt)
+	if menu=="" and not photo: audio.mix_motor(d,held(KEY_W),held(KEY_H),cam==3)
+	cafe.visible=d.night() and d.race<0
+	cafe.get_meta("flash").emission_energy_multiplier=8 if age-answer<.8 and int((age-answer)*5)%2==0 else .1
+	old_car.visible=d.repairs.size()<3
+	old_car.rotation.z=.05*(3-d.repairs.size())
+	for i in traffic.size():
+		var v=traffic[i]
+		v.visible=d.race<0 and (not d.night() or i<2)
+		var z=fmod(i*270+age*(8+i),1350)
+		v.position=Vector3(-3.6,0,-1450+z)
+		v.rotation.y=PI
+	if photo: lens+=dt*.42
 	var pos=art.world(d.p,.03)
 	var forward=Vector3(d.fwd().x,0,d.fwd().y)
 	hero.position=pos
@@ -101,9 +187,13 @@ func _process(dt):
 	hero.visible=cam!=3
 	camera.position=pos+Vector3.UP*[2.67,1.19,.61,1.25][cam]+forward*[-6.35,1.05,2.15,.4][cam]
 	camera.look_at(pos+forward*14+Vector3.UP*.59)
+	if photo:
+		hero.visible=true
+		camera.position=pos+Vector3(cos(lens)*5,1.38,sin(lens)*5)
+		camera.look_at(pos+Vector3.UP*.82)
 	hud.queue_redraw()
 	frame+=1
-	if "--capture" in OS.get_cmdline_user_args() and frame==12:
+	if capture and frame==8:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/workspace/scratch/drive.png")
 		get_tree().quit()
