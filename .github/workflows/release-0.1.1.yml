@@ -1,53 +1,37 @@
-name: Droub DZ v0.1.1 Windows
+name: v0.1.1 description only
 on:
   push:
     branches: ['release/v0.1.1']
 permissions:
-  contents: read
-concurrency: droub-release-v011
+  contents: write
 jobs:
-  windows:
-    if: github.repository == 'zizouzako62-lab/zizouzako62-lab-Droub-DZ'
+  description:
+    if: github.repository == 'zizouzako62-lab/zizouzako62-lab-Droub-DZ' && github.event.before == '5b0659d428c92b1c09d0583c885b1a23b2fd44d8'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: write
+    timeout-minutes: 3
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - name: Verify and install Godot 4.7.2 and Windows export template
-        working-directory: /tmp
-        run: |
-          set -eu
-          url=https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable
-          curl -fLsS --retry 3 "${url}_linux.x86_64.zip" -o editor.zip
-          curl -fLsS --retry 3 "${url}_export_templates.tpz" -o export.tpz
-          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  editor.zip' | sha256sum --check
-          echo 'f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  export.tpz' | sha256sum --check
-          mkdir -p "$HOME/.local/bin"
-          unzip -p editor.zip Godot_v4.7.2-stable_linux.x86_64 > "$HOME/.local/bin/godot"
-          chmod +x "$HOME/.local/bin/godot"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          dest="$HOME/.local/share/godot/export_templates/4.7.2.stable"
-          mkdir -p "$dest"
-          unzip -jo export.tpz 'templates/windows*' -d "$dest"
-      - name: Test and export
-        run: |
-          set -eu
-          mkdir -p build
-          godot --headless --import
-          bash tools/test.sh
-          godot --headless --export-release Windows
-          file build/Droub-DZ.exe | grep 'PE32+'
-          test "$(stat -c %s build/Droub-DZ.exe)" -gt 30000000
-          test ! -e build/Droub-DZ.pck
-          sha256sum build/Droub-DZ.exe
-      - name: Publish only a new v0.1.1 release at the tested commit
+      - name: Withdraw the v0.1.1 binary and display the development notice
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -eu
-          if gh release view v0.1.1 >/dev/null 2>&1; then exit 0; fi
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.1.1" >/dev/null 2>&1; then exit 1; fi
-          gh release create v0.1.1 build/Droub-DZ.exe --target "$GITHUB_SHA" --title 'Droub DZ v0.1.1 · Lake Cup' --notes-file docs/v0.1.1.md
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          gh api "$repo/releases/tags/v0.1.1" >release.json
+          jq -e '.id==499294949 and .tag_name=="v0.1.1" and .assets[0].id==950963192 and .assets[0].name=="Droub-DZ.exe" and .assets[0].digest=="sha256:1dc7c3ded02100ccfa3c65230135d9387bd1b70a33f9e525711f5b2ee954c474" and (.assets|length)==1' release.json
+          test "$(gh api "$repo/git/ref/tags/v0.1.1" --jq .object.sha)" = '5b0659d428c92b1c09d0583c885b1a23b2fd44d8'
+          gh api "$repo/contents/README.md?ref=$GITHUB_SHA" --jq .content | base64 -d >notice.md
+          test -s notice.md
+          gh api --method DELETE "$repo/releases/assets/950963192"
+          jq -n --rawfile body notice.md '{name:"Droub DZ v0.1.1 | قيد التطوير",body:$body,prerelease:true}' | gh api --method PATCH "$repo/releases/499294949" --input - --jq '.html_url'
+      - name: Limit the automatic v0.1.1 source archives to the notice
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          tree='cb6cd7985ef0fb0d8320328460b1381a1e7f5133'
+          gh api "$repo/git/trees/$tree" | jq -e '(.tree|length)==1 and .tree[0].path=="README.md"'
+          notice=$(gh api --method POST "$repo/git/commits" -f tree="$tree" -f message="Droub DZ v0.1.1 development notice" -f "parents[]=$GITHUB_SHA" --jq .sha)
+          echo "Notice commit: $notice"
+          test "$(gh api "$repo/git/ref/tags/v0.1.1" --jq .object.sha)" = '5b0659d428c92b1c09d0583c885b1a23b2fd44d8'
+          gh api --method PATCH "$repo/git/refs/tags/v0.1.1" -f sha="$notice" -F force=true --jq .object.sha
