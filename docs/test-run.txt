@@ -1,0 +1,22 @@
+1 connected hubs / 8 starts
+69 connected hubs / 76 starts
+PASS atlas
+Stopping from 108 km/h  dry 40.1584510803223  wet 60.9325408935547
+F01 Houma Sprint   /   #4     96.85 s     +300 CR    (889.9998, -1199.928)  7  0
+F01 Workshop Circuit   /   #3     272.75 s     +700 CR    (459.9923, -1200.0)  18  0
+F01 Tikjda Climb   /   #2     74.12 s     +875 CR    (1420.062, -2819.985)  5  0
+F01 Tilesdit TT   /   #1     78.62 s     +1650 CR    (890.0, -699.9717)  4  0
+F01 Gravel Rally   /   #1     57.87 s     +1600 CR    (-0.052868, -79.99998)  4  0
+F01 Drift • 20 pts   /   #1     118.72 s     +1850 CR    (-750.0011, -1200.0)  5  67.8542139791235
+F01 Night Duel   /   #1     111.55 s     +2400 CR    (0.02897, 279.9423)  6  0
+F01 Beat the Sunrise   /   #1     59.18 s     +3000 CR  Forest  (1430.03, -2099.897)  4  0
+F01 Beat the Sunrise   /   #1     88.02 s     +3000 CR  Tunnel  (1430.018, -2099.942)  6  0
+F02 Beat the Sunrise   /   #1     57.68 s     +3000 CR  Forest  (1430.013, -2099.955)  4  0
+F02 Beat the Sunrise   /   #1     85.80 s     +3000 CR  Tunnel  (1430.004, -2099.988)  6  0
+F03 Beat the Sunrise   /   #1     59.72 s     +3000 CR  Forest  (1430.016, -2099.946)  4  0
+F03 Beat the Sunrise   /   #1     88.80 s     +3000 CR  Tunnel  (1430.014, -2099.956)  6  0
+PASS career and ownership
+PASS menus, map, rollback and garage
+Houma Sprint   /   #1     76.60 s     +1200 CR at (889.9987, -1199.838) gate 7
+PASS first drive, sprint, reward and reload
+PASS vehicle catalog and restored test pack

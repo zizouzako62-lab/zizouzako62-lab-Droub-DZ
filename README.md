@@ -1,0 +1,39 @@
+# Droub DZ | دروب
+**من الحومة للقمّة** · Bouira driving prototype · Godot 4.7.2 · offline
+
+## البداية
+فك الضغط وافتح Droub-DZ.exe على Windows 64-bit. اختار الغرافيك وأكّد. شعل الموتور بـ **I**. تقدر تختار سيارة بـ **G** ولا تخرج مباشرة بـ **W**. اتبع الخط الأخضر 1.2 كم. فوت النفق، نقص السرعة ووقف تحت لافتة الورشة واضغط **E**. إذا ظهرتلك نتيجة ولا إشعار، اضغط **E** باش تغلقو.
+
+## Quick start
+Extract the Windows ZIP. Launch the unsigned x86-64 executable from the extracted folder on a PC with OpenGL 3.3 support. No installer, account, store or internet is needed. On Linux run `chmod +x Droub-DZ.x86_64 && ./Droub-DZ.x86_64`. No Windows runtime was available in the build environment.
+
+Confirm a graphics preset. Press **I** to start. At home use **G** to choose any starter or drive straight ahead with **W**. Follow the mint GPS line through the underpass. Brake before the Atelier 10 gantry at 1,200 m, stop within 13 m, press **E**, then wait for GO. Use the minimap to anticipate turns. At 108 km/h allow at least 41 m to brake on dry asphalt, 62 m in the wet, plus reaction distance. Use **R** if you miss a gate.
+
+| Input | Function |
+| --- | --- |
+| W / S · A / D | Throttle / brake then reverse · steering |
+| I · Space · Shift | Ignition · handbrake · free-drive boost |
+| Q / F | Down / up in manual mode |
+| L · B · V · H | Lamps · flash / hold high beams · wiper speed · horn |
+| C · P | Cycle chase, hood, bumper, cockpit · orbit photo view |
+| M · E | GPS map / nearest waypoint · acknowledge or enter below 5 km/h |
+| G · Esc | Garage when stopped at home · pause, controls, language, graphics, abort |
+| R · T | Recover · restart current event or retry at its finish |
+| Gamepad | Left stick, triggers, B brake-slide, X ignition, A interact, Y camera, Start pause, Back map |
+
+**Progression.** M selects destinations. Drive to the site to start. Home lets you wait an hour, choose weather, preview cars, change paint and plate, or buy combined tuning stages with earned credits. The eight local events pay by position. A first completion of all eight gives a 5,000 CR bonus. The drift circuit needs 20 points from slides. The sunrise event starts at 05:00, with 180 seconds after GO. Cross the common gate, choose a branch, cross its gates and rejoin at the reservoir approach. The guidance line defaults to the forest until the tunnel gate is crossed.
+
+**Secrets.** Stop near Café 10 after 19:00, tap B twice within 1.3 seconds, then drive to the new marker. The blue door near the water tower along the gravel track reveals the classic. Finish three different events after discovery. Find the three gold viewpoints for the van. Use M → Viewpoints to target the next one.
+
+**Saves.** Data lives under Godot's per-user `app_userdata/Droub DZ` directory, e.g. `%APPDATA%/Godot/app_userdata/Droub DZ` on Windows. A free-drive autosave runs every ten simulated seconds of play and on close. Races save on completion. The previous save is retained as a backup. The separate display configuration supports `Droub-DZ.exe -- --safe`. This temporarily uses the lowest preset. Esc changes language and controls. Some labels and fixed key hints remain English or show defaults.
+
+## Edit and build
+1. Install Godot **4.7.2 Standard** and its matching official export templates for Windows and Linux. The available editor was Godot. There is no Unreal dependency or Unreal project.
+2. Import `project.godot` in the Project Manager. Open `main.tscn`, press F6 or F5. World and menus are built at runtime. Edit game/drive.gd for road vertices, race gates and physics, game/art.gd for geometry, game/atlas.gd for experimental connections, data/*.json for catalogs. No external art download is needed.
+3. With godot on PATH, run `godot --headless --import` then `godot`. On Linux run `./tools/build.sh` for import, automated checks and both exports. For Windows only, create build/ and run `godot --headless --export-release Windows` or choose Project → Export → Windows → Export Project with debug disabled. No scene baking is required.
+4. Run `./tools/test.sh` after import on Linux. It isolates user data. Launch `godot -- --DZ_MAP_FULL --DZ_CARS` for both development catalogs, omit either switch for separate tests. Debug builds only. Use an isolated user data directory for these tests. The release game has only the free Bouira course network. No switch triggers a purchase.
+5. To run the graphics comparison use `Droub-DZ.exe -- --benchmark`. It automatically clicks each preset and confirms in a separate configuration, writes screenshots and benchmark.json under user data, then exits. Allow several minutes on a software renderer. Run `-- --capture` to save a fixed road screenshot.
+6. See [progress](docs/STATUS.md), [sources and offline import](docs/SOURCES.md), [coverage manifest](data/wilayas.json), [vehicle catalog](data/cars.json) and [frame samples](docs/benchmark-linux.json).
+
+## Repository
+Local Git branch main. Private creation was denied by GitHub. No push or public mirror was made. With repository creation authorization, create a new empty private Droub-DZ under the verified owner, check owner, URL, visibility and isPrivate again, then add the matching remote and push main. Verify remote HEAD and a clean checkout before announcing a URL. Git LFS is configured for future binary assets. No LFS payloads are required by this build.
