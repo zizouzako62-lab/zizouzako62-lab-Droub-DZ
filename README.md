@@ -2,10 +2,10 @@
 **من الحومة للقمّة** · Bouira driving prototype · Godot 4.7.2 · offline
 
 ## البداية
-فك الضغط وافتح Droub-DZ.exe على Windows 64-bit. اختار الغرافيك وأكّد. شعل الموتور بـ **I**. تقدر تختار سيارة بـ **G** ولا تخرج مباشرة بـ **W**. اتبع الخط الأخضر 1.2 كم. فوت النفق، نقص السرعة ووقف تحت لافتة الورشة واضغط **E**. إذا ظهرتلك نتيجة ولا إشعار، اضغط **E** باش تغلقو.
+حمّل وافتح Droub-DZ.exe مباشرة على Windows 64-bit. اختار الغرافيك وأكّد. شعل الموتور بـ **I**. تقدر تختار سيارة بـ **G** ولا تخرج مباشرة بـ **W**. اتبع الخط الأخضر 1.2 كم. فوت النفق، نقص السرعة ووقف تحت لافتة الورشة واضغط **E**. إذا ظهرتلك نتيجة ولا إشعار، اضغط **E** باش تغلقو.
 
 ## Quick start
-Extract the Windows ZIP. Launch the unsigned x86-64 executable from the extracted folder on a PC with OpenGL 3.3 support. No installer, account, store or internet is needed. On Linux run `chmod +x Droub-DZ.x86_64 && ./Droub-DZ.x86_64`. No Windows runtime was available in the build environment.
+Download and run the single unsigned Droub-DZ.exe on a Windows x86-64 PC with OpenGL 3.3 support. Data, fonts and notices are embedded in the EXE. The first launch defaults to the lightest preset. You can switch quality on the first screen. No installer, account, store or internet is needed. On Linux run `chmod +x Droub-DZ.x86_64 && ./Droub-DZ.x86_64`. Windows checks use Wine on Linux. Native Windows validation is pending.
 
 Confirm a graphics preset. Press **I** to start. At home use **G** to choose any starter or drive straight ahead with **W**. Follow the mint GPS line through the underpass. Brake before the Atelier 10 gantry at 1,200 m, stop within 13 m, press **E**, then wait for GO. Use the minimap to anticipate turns. At 108 km/h allow at least 41 m to brake on dry asphalt, 62 m in the wet, plus reaction distance. Use **R** if you miss a gate.
 
@@ -29,7 +29,7 @@ Confirm a graphics preset. Press **I** to start. At home use **G** to choose any
 
 ## Edit and build
 1. Install Godot **4.7.2 Standard** and its matching official export templates for Windows and Linux. The available editor was Godot. There is no Unreal dependency or Unreal project.
-2. Import `project.godot` in the Project Manager. Open `main.tscn`, press F6 or F5. World and menus are built at runtime. Edit game/drive.gd for road vertices, race gates and physics, game/art.gd for geometry, game/atlas.gd for experimental connections, data/*.json for catalogs. No external art download is needed.
+2. Import `project.godot` in the Project Manager. Press F5 for the full startup flow. Open `main.tscn` and press F6 to skip the loading screen. World and menus are built at runtime. Edit game/drive.gd for road vertices, race gates and physics, game/art.gd for geometry, game/atlas.gd for experimental connections, data/*.json for catalogs. No external art download is needed.
 3. With godot on PATH, run `godot --headless --import` then `godot`. On Linux run `./tools/build.sh` for import, automated checks and both exports. For Windows only, create build/ and run `godot --headless --export-release Windows` or choose Project → Export → Windows → Export Project with debug disabled. No scene baking is required.
 4. Run `./tools/test.sh` after import on Linux. It isolates user data. Launch `godot -- --DZ_MAP_FULL --DZ_CARS` for both development catalogs, omit either switch for separate tests. Debug builds only. Use an isolated user data directory for these tests. The release game has only the free Bouira course network. No switch triggers a purchase.
 5. To run the graphics comparison use `Droub-DZ.exe -- --benchmark`. It automatically clicks each preset and confirms in a separate configuration, writes screenshots and benchmark.json under user data, then exits. Allow several minutes on a software renderer. Run `-- --capture` to save a fixed road screenshot.

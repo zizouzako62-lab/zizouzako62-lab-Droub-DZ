@@ -1,6 +1,6 @@
 # Droub DZ · playable prototype
 
-**الخلاصة** — تقدر تسوق في شبكة تجريبية تاع البويرة بلا إنترنت وتلعب ثمانية سباقات. الرسومات مؤقتة. كامل الولاية والطرق الحقيقية والخريطة الوطنية المفصّلة ما زالوا قيد الإنجاز. ما كاين حتى دفع حقيقي. نسخة Windows خرجت من Godot، والتشغيل تجرّب على Linux فقط.
+**الخلاصة** — تقدر تسوق في شبكة تجريبية تاع البويرة بلا إنترنت وتلعب ثمانية سباقات. الرسومات مؤقتة. كامل الولاية والطرق الحقيقية والخريطة الوطنية المفصّلة ما زالوا قيد الإنجاز. ما كاين حتى دفع حقيقي. نسخة Windows خرجت من Godot، وجرّبنا الـEXE باستعمال Wine على Linux. ما زال ما تجرّبش على Windows أصلي.
 
 ## What is playable
 
@@ -23,7 +23,7 @@
 
 The isolated Godot test scripts check the first drive from rest to reward and reload, ignition lockout, speed-gated entry, abort, duplicate payouts, wet braking, all eight free routes, all six starter/branch combinations, missed branch and reverse direction, graph accessibility, presets and rollback, menu navigation, vehicle and pack availability, save migration from a simulated P30 profile and reinstall. [Recorded tests](test-run.txt) include results and times. These are automated model and UI checks. The test driver starts at each event for the broader career suite. It follows the actual 1.2 km approach for the first-drive test.
 
-The project was rebuilt from a local clean Git clone. Linux release execution was checked with the GL compatibility renderer. The Windows release was cross-exported and checked for x86-64 PE format. No Windows hardware, Windows runtime, dedicated test GPU or verified remote clone was available.
+The project was rebuilt from a local clean Git clone. Linux release execution was checked with the GL compatibility renderer. The Windows release was cross-exported and checked for x86-64 PE format. The standalone executable ran in a folder without supporting files using Wine 10 on Linux. It reached the graphics menu and the car left the garage after confirming the preset, toggling ignition and accelerating. Wine used software graphics and a dummy audio driver. Native Windows, real audio output, dedicated GPU performance and a remote clone remain unverified.
 
 ## Graphics measurements
 

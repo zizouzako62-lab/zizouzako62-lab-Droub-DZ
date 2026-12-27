@@ -33,7 +33,7 @@ func setup(game):
 	bindings=cfg.get_value("controls","keys",bindings)
 	deadzone=cfg.get_value("controls","deadzone",.16)
 	lang=cfg.get_value("ui","arabic",false)
-	quality=cfg.get_value("video","preset",1)
+	quality=clampi(cfg.get_value("video","preset",0),0,2)
 	if "--safe" in OS.get_cmdline_user_args(): quality=0
 	apply(quality)
 	if not cfg.has_section("video") and not m.capture: show_menu("graphics")
@@ -184,8 +184,8 @@ func apply(i):
 	Engine.max_fps=[60,60,0][i]
 	if cfg.has_section_key("video","scale") and pending<0 and not "--safe" in OS.get_cmdline_user_args():
 		get_viewport().scaling_3d_scale=cfg.get_value("video","scale")
-		Engine.max_fps=cfg.get_value("video","cap")
-		m.art.sun.shadow_enabled=cfg.get_value("video","shadow")
+		Engine.max_fps=cfg.get_value("video","cap",60)
+		m.art.sun.shadow_enabled=cfg.get_value("video","shadow",quality!=0)
 
 func select_preset(i):
 	pending=i
