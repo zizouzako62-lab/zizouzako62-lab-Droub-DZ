@@ -31,7 +31,7 @@ func run(id,car,tunnel=false):
 	if tunnel: route=[18,19,23,24,25,21,22]
 	var last=0
 	var stuck=0
-	for i in 24000:
+	for i in 48000:
 		if d.race<0: break
 		var dest=d.nodes[route[d.gate]]
 		var angle=d.fwd().angle_to(d.p.direction_to(dest))
@@ -99,9 +99,20 @@ func _init():
 	assert(d.race==7 and d.gate==2)
 	assert(not d.crossed(Vector2(1,0),Vector2(-1,0),Vector2.ZERO,Vector2.RIGHT))
 	d.abort()
-	for id in 8:
+	for id in d.LOCAL_EVENTS:
 		var race=run(id,"F01")
 		d.best.merge(race.best)
+		if id in d.TT:
+			assert(race.ghost.records.has(str(id)))
+			var record = race.ghost.records[str(id)]
+			assert(record.splits.size()==race.events[id].route.size()-1)
+			var saved=Drive.new()
+			saved.slot=race.slot
+			saved.restore()
+			assert(saved.ghost.records.has(str(id)))
+			saved.ghost.start(id,saved.p,saved.yaw)
+			assert(saved.ghost.pose(0.1)!=null)
+			assert(saved.ghost.pose(record.time+1)==null)
 	for id in ["F01","F02","F03"]:
 		if id!="F01": run(7,id)
 		run(7,id,true)

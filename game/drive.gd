@@ -58,6 +58,11 @@ var last_race=-1
 var drift = 0.0
 var branch = ""
 var viewpoints = {6:"Cedar Pass",18:"Tikjda",22:"Tilesdit"}
+const LOCAL_EVENTS = 12
+const LOCAL_NODES = 47
+const TT = [3, 9]
+var ghost = preload("res://game/personal_best.gd").new()
+var last_result = false
 var slot = "user://bouira.save"
 
 func _init():
@@ -74,6 +79,17 @@ func _init():
 		{"title":"Drift • 20 pts","ar":"تحدي الانزلاق","route":[28,29,30,4,3,28],"cash":1850,"ai":0},
 		{"title":"Night Duel","ar":"تحدي الليل","route":[26,31,32,33,34,35,36],"cash":2400,"ai":1},
 		{"title":"Beat the Sunrise","ar":"سبق الشروق","route":[18,19,20,21,22],"cash":3000,"ai":0}
+	])
+	# The causeway and the ridge loop are connected to the original lake and rally gates.
+	nodes.append_array([Vector2(1530,-2180), Vector2(1750,-2180), Vector2(1970,-2180),
+		Vector2(2190,-2180), Vector2(2400,-1870), Vector2(2250,-1470),
+		Vector2(1920,-1040), Vector2(1500,-700), Vector2(2880,-1580), Vector2(2530,-870)])
+	paths.append_array([[22,37,38,39,40,41,42,43,44,12],[41,45,46,44]])
+	events.append_array([
+		{"title":"Dam Rush","ar":"سباق السد","route":[37,38,39,40,41,42,43,44,12],"cash":2200,"ai":3},
+		{"title":"Westbound TT","ar":"ضد الساعة","route":[44,43,42,41,40,39,38,37,22],"cash":1900,"ai":0},
+		{"title":"Wind Farm","ar":"حلبة الرياح","route":[41,45,46,44,43,42,41],"cash":2600,"ai":2},
+		{"title":"Bouira Tour","ar":"دورة البويرة","route":[40,39,38,37,22,8,9,10,11,3,4,5,6,7,17,18,19,20,21,22,37,38,39,40],"cash":4500,"ai":3}
 	])
 	build_graph()
 
@@ -165,6 +181,7 @@ func enter():
 		events[7].route=[18,19,20,21,22]
 	branch=""
 	drift=0
+	last_result=false
 	last_race=id
 	race = id
 	var e = events[id]
@@ -175,11 +192,12 @@ func enter():
 	recover()
 	p -= fwd()*3.0
 	p += fwd().orthogonal()*1.8
+	if race in TT: ghost.start(race, p, yaw)
 	for j in e.ai:
 		bots.append({"p":nodes[e.route[0]]-fwd()*(3+6*((j+1)/2))+fwd().orthogonal()*(-1.8 if j%2==0 else 1.8),"v":0.0,"i":1,"dir":fwd(),"finish":0.0})
 
 func retry():
-	if last_race<0 or not engine or (race<0 and result==""): return
+	if last_race<0 or not engine or (race<0 and (not last_result or result=="")): return
 	var start=events[last_race].route[0]
 	if race<0 and p.distance_to(nodes[events[last_race].route.back()])>24: return
 	abort()
@@ -189,6 +207,7 @@ func retry():
 	enter()
 
 func abort():
+	last_result = false
 	race = -1
 	bots.clear()
 	wrong = false
@@ -196,6 +215,7 @@ func abort():
 	result = ""
 
 func recover():
+	if race in TT and countdown <= 0: ghost.cut = true
 	speed = 0
 	slip = 0
 	steer = 0
@@ -228,6 +248,7 @@ func position_in_race():
 func tick_race(dt,old):
 	if race<0 or countdown>0: return
 	elapsed += dt
+	if race in TT: ghost.sample(elapsed,p,yaw)
 	var e = events[race]
 	var path = e.route
 	for j in bots.size():
@@ -258,23 +279,31 @@ func tick_race(dt,old):
 	var dir = nodes[path[gate-1]].direction_to(goal)
 	wrong = speed>2 and fwd().dot(p.direction_to(goal))< -0.25
 	if crossed(old,p,goal,dir):
+		if race in TT: ghost.split(elapsed)
 		if gate+1<path.size():
 			gate+=1
 		else:
 			if (race==7 and (elapsed>=180 or branch=="")) or (race==5 and drift<20):
 				abort()
-				result="Challenge missed   /   Drive to start to retry"
+				last_result=true
+				result="Challenge missed   /   T to retry"
 				return
 			if found and not repairs.has(race): repairs.append(race)
 			var rank = position_in_race()
 			var prize = int(e.cash/rank)
 			var championship = race<8 and not best.has(str(race)) and range(8).all(func(i): return i==race or best.has(str(i)))
+			var lake_cup = race in range(8,12) and not best.has(str(race)) and range(8,12).all(func(i): return i==race or best.has(str(i)))
+			var recorded = race in TT and ghost.finish(elapsed, p, yaw, car)
 			if championship: prize+=5000
+			if lake_cup: prize+=3500
 			credits += prize
 			rep += 100/rank
 			best[str(race)] = minf(best.get(str(race),INF),elapsed)
 			abort()
 			result = "%s   /   #%d     %.2f s     +%d CR" % [e.title,rank,elapsed,prize]
+			last_result=true
+			if recorded: result+="   •   Ghost saved"
+			if lake_cup: result="LAKE CUP   /   +%d CR"%prize
 			if championship: result="BOUIRA CHAMPION   /   +%d CR"%prize
 			save_game()
 
@@ -325,7 +354,7 @@ func step(dt,gas,turn,hand,nitro):
 	if free_drive: explore()
 
 func save_game():
-	var state = {"target":target,"away":away,"x":p.x,"z":p.y,"yaw":yaw,"car":car,"credits":credits,"rep":rep,"clock":clock,"weather":weather,"wet":wet,"best":best,"tune":tune,"views":views,"revealed":revealed,"repairs":repairs,"found":found,"parked_id":parked_id,"color_index":color_index,"plate":plate}
+	var state = {"format":2, "ghosts":ghost.records, "target":target,"away":away,"x":p.x,"z":p.y,"yaw":yaw,"car":car,"credits":credits,"rep":rep,"clock":clock,"weather":weather,"wet":wet,"best":best,"tune":tune,"views":views,"revealed":revealed,"repairs":repairs,"found":found,"parked_id":parked_id,"color_index":color_index,"plate":plate}
 	var f = FileAccess.open(slot+".new",FileAccess.WRITE)
 	if not f: return
 	f.store_var(state)
@@ -337,11 +366,30 @@ func save_game():
 func restore():
 	for name in [slot,slot+".bak"]:
 		if not FileAccess.file_exists(name): continue
-		var s = FileAccess.open(name,FileAccess.READ).get_var()
-		if s is Dictionary and s.has("car"):
-			p = Vector2(s.x,s.z)
-			for k in s:
-				if k not in ["x","z"]: set(k,s[k])
-			if not graph.has_point(target): target=3
-			locate()
-			return
+		var f = FileAccess.open(name,FileAccess.READ)
+		if not f or f.get_length() < 4: continue
+		var s = f.get_var()
+		if not s is Dictionary or not s.has_all(["car","x","z"]): continue
+		if not s.car is String or not (s.x is float or s.x is int) or not (s.z is float or s.z is int): continue
+		if not Vector2(s.x,s.z).is_finite(): continue
+		p = Vector2(s.x,s.z)
+		for k in ["target","away","yaw","car","credits","rep","clock","weather","wet","best","tune","views","revealed","repairs","found","parked_id","color_index","plate"]:
+			if not s.has(k): continue
+			if typeof(s[k]) == typeof(get(k)): set(k,s[k])
+			elif get(k) is float and s[k] is int: set(k,float(s[k]))
+		# Old debug atlas events started at 8. Leave those records separate from the cup.
+		if s.get("format",1) == 1:
+			var migrated={}
+			for k in best:
+				var idx=int(k)
+				migrated[str(idx+4 if idx>=8 else idx)]=best[k]
+			best=migrated
+			for i in repairs.size():
+				if repairs[i]>=8: repairs[i]+=4
+			if target>=37: target=3
+		ghost.restore(s.get("ghosts",{}))
+		weather=clampi(weather,0,6)
+		color_index=clampi(color_index,0,3)
+		if not graph.has_point(target): target=3
+		locate()
+		return

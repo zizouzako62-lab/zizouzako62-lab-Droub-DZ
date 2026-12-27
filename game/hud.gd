@@ -24,6 +24,7 @@ func _draw():
 	panel(35,30,270,62)
 	panel(35,30,5,62,GOLD)
 	txt("DROUB   /   DZ",54,56,20)
+	txt("v0.1.1",222,55,14,GOLD)
 	txt("10    BOUIRA     •     البويرة",54,81,15,MINT)
 	panel(982,30,263,45)
 	txt(time+"    /    "+m.forecasts[d.weather],994,59,17,PAPER,239,HORIZONTAL_ALIGNMENT_CENTER)
@@ -36,6 +37,17 @@ func _draw():
 		txt(lap+"GATE    %d / %d"%[d.gate,e.route.size()-1],434,87,17,MINT,412,1)
 		if d.countdown>0 or d.elapsed<.8: txt(str(ceili(d.countdown)) if d.countdown>0 else "GO",465,288,92,PAPER,350,1)
 		if d.wrong: txt("WRONG WAY   /   R",465,180,26,GOLD,350,1)
+		if d.race in d.TT and d.countdown<=0:
+			var info=m.ui.tr2("First clean run","أول محاولة")
+			var accent=MINT
+			if d.ghost.reference:
+				info="PB    %.2f s"%d.ghost.reference.time
+				if d.elapsed<d.ghost.show_until:
+					info+="     %+.2f s"%d.ghost.delta
+					if d.ghost.delta>0: accent=GOLD
+			if d.ghost.cut: info=m.ui.tr2("Recovery   /   ghost paused","لن تحفظ هذه المحاولة")
+			panel(480,107,320,37)
+			txt(info,486,132,16,accent,308,1)
 	draw_circle(Vector2(153,578),111,INK)
 	draw_arc(Vector2(153,578),111,0,TAU,100,Color("8faaa9"),2,true)
 	for r in d.roads:
@@ -45,6 +57,11 @@ func _draw():
 		line=[d.p]
 		for j in d.events[d.race].route.slice(d.gate): line.append(d.nodes[j])
 	for i in range(1,line.size()): line_clip(project(line[i-1]),project(line[i]),MINT,4)
+	if m.echo_point!=null:
+		var dot=project(m.echo_point)
+		if dot.distance_to(Vector2(153,578))<103:
+			draw_circle(dot,6,Color("0d2536"))
+			draw_circle(dot,4,Color("76efff"))
 	draw_colored_polygon(PackedVector2Array([Vector2(153,565),Vector2(163,589),Vector2(153,585),Vector2(143,589)]),GOLD)
 	var dist=d.distance if d.race<0 else d.p.distance_to(line[1])
 	txt("%.0f m"%dist,65,665,17,PAPER,176,1)
@@ -62,7 +79,7 @@ func _draw():
 		var lines=prompt.split("\n")
 		panel(315,666-lines.size()*30,635,23+lines.size()*30)
 		panel(315,666-lines.size()*30,4,23+lines.size()*30,GOLD)
-		for i in lines.size(): txt(lines[i],327,697-(lines.size()-i)*30,18,PAPER,611,1)
+		for i in lines.size(): txt(lines[i],327,697-(lines.size()-i)*30,15 if lines[i].length()>56 else 18,PAPER,611,1)
 
 func line_clip(a,b,c,width):
 	var o=Vector2(153,578)

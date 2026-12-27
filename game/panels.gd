@@ -2,6 +2,7 @@ extends Control
 var m
 var d
 var page=0
+var lake=false
 var chosen=0
 var lang=false
 var font
@@ -30,6 +31,7 @@ func setup(game):
 	font=m.art.font
 	if game.bench: config_path="user://benchmark.cfg"
 	cfg.load(config_path)
+	d.ghost.enabled=cfg.get_value("driving","ghost",true)
 	bindings=cfg.get_value("controls","keys",bindings)
 	deadzone=cfg.get_value("controls","deadzone",.16)
 	lang=cfg.get_value("ui","arabic",false)
@@ -132,7 +134,25 @@ func pause_page():
 	btn(tr2("Save and quit","حفظ وخروج"),55,452,235,m.leave)
 	btn(tr2("Controls","التحكم"),300,452,235,show_menu.bind("keys"))
 	text("%d CR     /     %d REP     /     %d of 8    %s"%[d.credits,d.rep,range(8).filter(func(i): return d.best.has(str(i))).size(),"CHAMPION" if range(8).all(func(i): return d.best.has(str(i))) else ""],55,514,17,AQUA)
-	text(detail if detail else "W S   Drive     A D   Steer     SPACE   Handbrake\nI   Engine     B   Flash     V   Wipers     H   Horn\nQ F   Gears     SHIFT   Boost     G   Garage",55,557,17,WHITE,478)
+	btn(tr2("Personal ghost","شبح أفضل وقت")+"    /    "+("ON" if d.ghost.enabled else "OFF"),55,632,235,toggle_ghost,d.ghost.enabled,39)
+	if d.race<0: btn(tr2("Lake Cup","كأس السد")+"    %d/4"%cup_count(),300,632,235,lake_page,true,39)
+	text(detail if detail else "W S   Drive     A D   Steer     SPACE   Handbrake\nI   Engine     B   Flash     V   Wipers     H   Horn\nQ F   Gears     SHIFT   Boost     G   Garage",55,550,15,WHITE,478)
+
+func cup_count():
+	return range(8,12).filter(func(i): return d.best.has(str(i))).size()
+
+func toggle_ghost():
+	d.ghost.enabled=not d.ghost.enabled
+	cfg.set_value("driving","ghost",d.ghost.enabled)
+	cfg.save(config_path)
+	show_menu("pause")
+
+func lake_page():
+	if d.race>=0:
+		close()
+		return
+	lake=true
+	show_menu("map")
 
 func controls():
 	var names=["Gas","Brake","Left","Right","Handbrake","Ignition","Lights","High beam","Wipers","Horn","Boost","Downshift","Upshift","Camera","Map","Interact","Recover","Garage","Photo"]
@@ -234,19 +254,32 @@ func _input(event):
 		if not Rect2(581,113,658,473).has_point(event.position): return
 		var closest=30
 		var idx=-1
-		for i in 37:
+		for i in d.LOCAL_NODES:
 			var dist=map_pos(d.nodes[i]).distance_to(event.position)
 			if dist<closest:
 				closest=dist
 				idx=i
 		if idx>=0: navigate(idx)
 
+func map_tab(is_lake):
+	lake=is_lake
+	zoom=1.0
+	show_menu("map")
+
 func map_page():
-	for i in 8:
+	btn(tr2("Bouira","البويرة")+"    01 – 08",55,181,235,map_tab.bind(false),not lake,38)
+	btn(tr2("Lake Cup","كأس السد")+"    %d / 4"%cup_count(),300,181,235,map_tab.bind(true),lake,38)
+	for i in (range(8,12) if lake else range(8)):
 		var e=d.events[i]
-		var name2=tr2(e.title,e.ar)
-		if i==6 and not d.revealed: name2="Café 10   /   B × 2"
-		btn(("%02d    "%(i+1))+name2+("     ✓" if d.best.has(str(i)) else ""),55,188+i*46,480,navigate.bind(1 if i==6 and not d.revealed else e.route[0]),e.route[0]==d.target,40)
+		var caption=tr2(e.title,e.ar)
+		if i==6 and not d.revealed: caption="Café 10   /   B × 2"
+		var record="     %.2f s"%d.best[str(i)] if d.best.has(str(i)) else ""
+		var start=1 if i==6 and not d.revealed else e.route[0]
+		var y=229+(i-8)*60 if lake else 229+i*41
+		btn("%02d    "%(i+1)+caption+record,55,y,480,navigate.bind(start),start==d.target,53 if lake else 37)
+	if lake:
+		text(tr2("Finish all four for a one-time 3,500 CR bonus.","كمّل الأربعة واربح 3500 نقطة مرة واحدة"),55,476,16,GOLD,475)
+		text(tr2("Event 10   /   Race your fastest clean run","السباق 10   /   نافس أحسن وقت سجلته بلا استرجاع"),55,508,15,AQUA,475)
 	btn(tr2("Home","الدار"),55,563,150,navigate.bind(0))
 	btn(tr2("Viewpoints","المناظر"),215,563,150,view_target)
 	btn(tr2("Algeria","الجزائر"),375,563,160,show_menu.bind("country"))
@@ -273,8 +306,24 @@ func navigate(id):
 	close()
 
 func map_pos(pos):
-	var center=Vector2(280,-1000).lerp(d.p,clampf(zoom-1,0,1))
-	return Vector2(902,401)+(pos-center)*.135*zoom
+	var center=Vector2(985,-1050).lerp(d.p,clampf(zoom-1,0,1))
+	return Vector2(902,401)+(pos-center)*.121*zoom
+
+func map_line(a,b,color):
+	var lo=Vector2(584,116)
+	var hi=Vector2(1236,642)
+	var t0=0.0
+	var t1=1.0
+	for axis in 2:
+		var step=b[axis]-a[axis]
+		if is_zero_approx(step):
+			if a[axis]<lo[axis] or a[axis]>hi[axis]: return
+			continue
+		var u=(lo[axis]-a[axis])/step
+		var v=(hi[axis]-a[axis])/step
+		t0=maxf(t0,minf(u,v))
+		t1=minf(t1,maxf(u,v))
+	if t1>t0: draw_line(a.lerp(b,t0),a.lerp(b,t1),color,4,true)
 
 func _draw():
 	if m==null: return
@@ -287,16 +336,18 @@ func _draw():
 	if m.menu!="map": return
 	draw_rect(Rect2(580,112,660,583),DARK)
 	for r in d.roads:
-		if maxi(r[0],r[1])>36: continue
-		draw_line(map_pos(d.nodes[r[0]]),map_pos(d.nodes[r[1]]),Color("8193a1"),4,true)
-	for i in range(1,d.gps.size()): draw_line(map_pos(d.gps[i-1]),map_pos(d.gps[i]),AQUA,4,true)
-	for i in 8:
+		if maxi(r[0],r[1])>=d.LOCAL_NODES: continue
+		map_line(map_pos(d.nodes[r[0]]),map_pos(d.nodes[r[1]]),Color("cb9350") if maxi(r[0],r[1])>=37 else Color("8193a1"))
+	for i in range(1,d.gps.size()): map_line(map_pos(d.gps[i-1]),map_pos(d.gps[i]),AQUA)
+	for i in d.LOCAL_EVENTS:
 		var q=map_pos(d.nodes[1 if i==6 and not d.revealed else d.events[i].route[0]])
-		draw_circle(q,12,Color("225354"))
-		draw_string(font,q+Vector2(-5,6),str(i+1),0,-1,16,WHITE)
+		if not Rect2(595,128,626,480).has_point(q): continue
+		draw_circle(q,12,Color("995522") if i>=8 else Color("225354"))
+		draw_string(font,q+Vector2(-12,5),str(i+1),HORIZONTAL_ALIGNMENT_CENTER,24,14,WHITE)
 	for i in d.viewpoints:
+		if not Rect2(595,128,626,480).has_point(map_pos(d.nodes[i])): continue
 		draw_arc(map_pos(d.nodes[i]),14,0,TAU,32,GOLD,2)
-	draw_circle(map_pos(d.p),6,GOLD)
+	if Rect2(590,122,633,495).has_point(map_pos(d.p)): draw_circle(map_pos(d.p),6,GOLD)
 	draw_string(font,Vector2(605,668),"●  You      ◎  View     /     GPS    %.0f m"%d.distance,0,-1,16,AQUA)
 
 func open_garage():

@@ -1,4 +1,8 @@
-# Droub DZ · playable prototype
+# Droub DZ v0.1.1
+
+See [Lake Cup release notes](v0.1.1.md). This update adds four local events, a bridge and ridge loop, two ghost-enabled time trials and photo controls. The notes and benchmark below describe the prior version. They do not certify a new Windows build.
+
+# v0.1.0 · historical baseline
 
 **الخلاصة** — تقدر تسوق في شبكة تجريبية تاع البويرة بلا إنترنت وتلعب ثمانية سباقات. الرسومات مؤقتة. كامل الولاية والطرق الحقيقية والخريطة الوطنية المفصّلة ما زالوا قيد الإنجاز. ما كاين حتى دفع حقيقي. نسخة Windows خرجت من Godot، وجرّبنا الـEXE باستعمال Wine على Linux. ما زال ما تجرّبش على Windows أصلي.
 

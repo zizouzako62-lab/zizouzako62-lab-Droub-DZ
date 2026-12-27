@@ -44,7 +44,7 @@ func build(d,cat):
 		var start=ids[code]
 		var next=d.graph.get_point_connections(start)[0]
 		var name2=service[start].town
-		var career=d.events.size()<36
+		var career=d.events.size()<d.LOCAL_EVENTS+28
 		d.events.append({"title":name2+(" GP" if career else " TT"),"route":[start,next],"cash":2600 if career else 750,"ar":service[start].ar,"ai":2 if career else 0})
 
 func exit_for(code):

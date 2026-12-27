@@ -6,7 +6,13 @@ var audio=preload("res://game/motor.gd").new()
 var capture="--capture" in OS.get_cmdline_user_args()
 var bench="--benchmark" in OS.get_cmdline_user_args()
 var wipers=0
+var echo_car
+var echo_point
+var echo_id=""
 var lens=0.0
+var orbit_height=1.6
+var orbit_range=5.4
+var orbit_spin=true
 var age=0.0
 var traffic=[]
 var traffic_z=[]
@@ -106,9 +112,9 @@ func photo_mode():
 	photo=not photo
 
 func prompt():
+	if d.result: return d.result+"     [ E ]"+("  [ T ] Retry" if d.last_result else "")
 	if d.crank>0: return "•   •   •"
 	if not d.engine: return "[ %s ]    شعل الموتور     /     START ENGINE"%OS.get_keycode_string(ui.bindings[KEY_I])
-	if d.result: return d.result+"     [ E ]"
 	if d.race<0 and d.p.length()<14: return "[ G ]   Garage   /   Choose your starter       [ W ]   Drive"
 	if cafe.visible and d.p.distance_to(d.nodes[1])<20: return "Café 10    /    Stop and tap B twice"
 	if d.race==5: return "DRIFT     %d / 20    •    SPACE + steer"%d.drift
@@ -125,6 +131,13 @@ func prompt():
 	return "[ M ]  GPS      /      [ C ]  Camera      /      [ L ]  Lights      /      [ R ]  Recover"
 
 func _input(e):
+	if photo and e is InputEventMouseButton and e.pressed:
+		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			orbit_range=clampf(orbit_range+(-.5 if e.button_index==MOUSE_BUTTON_WHEEL_UP else .5),3.3,12)
+	if photo and e is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		orbit_spin=false
+		lens+=e.relative.x*.008
+		orbit_height=clampf(orbit_height-e.relative.y*.014,.35,6.0)
 	if e is InputEventJoypadButton and e.pressed:
 		var keys={JOY_BUTTON_A:KEY_E,JOY_BUTTON_X:KEY_I,JOY_BUTTON_Y:KEY_C,JOY_BUTTON_BACK:KEY_M,JOY_BUTTON_START:KEY_ESCAPE}
 		if e.button_index in keys and menu=="": action(keys[e.button_index])
@@ -137,6 +150,7 @@ func _input(e):
 func action(key):
 	if photo:
 		if key in [KEY_P,KEY_ESCAPE]: photo_mode()
+		if key==KEY_SPACE: orbit_spin=not orbit_spin
 		return
 	if menu!="":
 		if key==KEY_ESCAPE or (key==KEY_M and menu=="map"): ui.close()
@@ -156,7 +170,9 @@ func action(key):
 		KEY_Q: d.gear=maxi(1,d.gear-1)
 		KEY_F: d.gear=mini(6,d.gear+1)
 		KEY_E:
-			if d.result!="": d.result=""
+			if d.result!="":
+				d.result=""
+				d.last_result=false
 			else: d.enter()
 		KEY_ESCAPE: ui.show_menu("pause")
 		KEY_M:
@@ -200,7 +216,12 @@ func _process(dt):
 		v.visible=d.race<0 and (not d.night() or i<2)
 		v.position=Vector3(-3.6,0,traffic_z[i])
 		v.rotation.y=PI
-	if photo: lens+=dt*.42
+	update_ghost()
+	if photo:
+		var orbit_turn=int(Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_LEFT))
+		if orbit_turn: orbit_spin=false
+		lens+=dt*(.42 if orbit_spin else 1.6*orbit_turn)
+		orbit_height=clampf(orbit_height+dt*3*(int(Input.is_key_pressed(KEY_UP))-int(Input.is_key_pressed(KEY_DOWN))),.35,6.0)
 	var pos=art.world(d.p,.03)
 	var forward=Vector3(d.fwd().x,0,d.fwd().y)
 	hero.position=pos
@@ -229,6 +250,8 @@ func _process(dt):
 		alternate.position=art.world(d.nodes[23])
 		alternate.rotation.y=-d.nodes[19].direction_to(d.nodes[23]).angle()-PI/2
 	marker.position=art.world(d.nodes[idx])
+	marker.visible=not photo and menu!="garage"
+	alternate.visible=alternate.visible and not photo
 	if d.race>=0: marker.rotation.y=-d.nodes[d.events[d.race].route[d.gate-1]].direction_to(d.nodes[idx]).angle()-PI/2
 	else: marker.rotation.y=0
 	hero.visible=cam!=3
@@ -251,7 +274,7 @@ func _process(dt):
 	elif preview: preview.visible=false
 	if photo:
 		hero.visible=true
-		camera.position=pos+Vector3(cos(lens)*5,1.38,sin(lens)*5)
+		camera.position=pos+Vector3(cos(lens)*orbit_range,orbit_height,sin(lens)*orbit_range)
 		camera.look_at(pos+Vector3.UP*.82)
 	hud.queue_redraw()
 	frame+=1
@@ -259,3 +282,30 @@ func _process(dt):
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("user://drive.png")
 		get_tree().quit()
+
+func update_ghost():
+	echo_point=null
+	if echo_car: echo_car.visible=false
+	if d.race not in d.TT or d.countdown>0 or photo: return
+	var pose=d.ghost.pose(d.elapsed)
+	if pose==null: return
+	echo_point=Vector2(pose.x,pose.y)
+	var dist=d.p.distance_to(echo_point)
+	if dist<3 or dist>art.radius: return
+	var id=d.ghost.reference.car
+	if not echo_car or id!=echo_id:
+		if echo_car: echo_car.queue_free()
+		echo_id=id
+		var row=catalog.cars[catalog.index(id)]
+		echo_car=art.vehicle("67ffee",int(row.body),false,"10",row)
+		var material=StandardMaterial3D.new()
+		material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_color=Color(.25,.97,1,.26)
+		for mesh in echo_car.find_children("*","MeshInstance3D",true,false):
+			mesh.material_override=material
+			mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	echo_car.visible=true
+	echo_car.position=art.world(echo_point,.04)
+	echo_car.rotation.y=-pose.z
+	echo_car.rotation.x=atan(art.height(pose.y-cos(pose.z))-art.height(pose.y))

@@ -15,6 +15,7 @@ var env = Environment.new()
 var sky_shader = ShaderMaterial.new()
 var sun = DirectionalLight3D.new()
 var chunks = []
+var rotors = []
 var radius = 530
 var t = 0.0
 
@@ -138,7 +139,7 @@ func setup(d,atlas):
 	asphalt.uv1_scale=Vector3(5,9,5)
 	light_mat = mat("ffdf9f",0,0.7,1.5)
 	box(self,Vector3(0,-1,-1700),Vector3(9000,1.4,9000),"88774f")
-	var hillside=box(self,Vector3(0,37.7,-2500),Vector3(8500,1.8,1202.54),"7e784d")
+	var hillside=box(self,Vector3(-1510,37.7,-2500),Vector3(5480,1.8,1202.54),"7e784d")
 	hillside.rotation.x=atan(.065)
 	box(self,Vector3(0,76.7,-3800),Vector3(8500,1.8,1400),"767349")
 	mountains()
@@ -150,6 +151,7 @@ func setup(d,atlas):
 	garage()
 	workshop()
 	districts(d)
+	lake_route(d)
 	flush()
 
 func mountains():
@@ -181,6 +183,7 @@ func road(a,b,r,d):
 	var dir = a.direction_to(b)
 	var angle = -dir.angle()-PI/2
 	var right = Vector3(-dir.y,0,dir.x)
+	var causeway = r[0] in [37,38,39]
 	var count = ceili(length/28.0)
 	for i in count:
 		var q = a.lerp(b,(i+0.5)/count)
@@ -188,7 +191,7 @@ func road(a,b,r,d):
 		var slope = atan2(height(q.y+dir.y*10)-height(q.y-dir.y*10),20)
 		var span = length/count/cos(slope)
 		var gravel = r[0] in [12,13,14]
-		if mid.y>.1:
+		if mid.y>.1 and not causeway:
 			block(mid-Vector3.UP*50.3,Vector3(40,100,span+1.5),"816844",angle,slope)
 		block(mid-Vector3.UP*0.17,Vector3(22,.27,span+1.0),"a98964",angle,slope)
 		block(mid-Vector3.UP*.112,Vector3(16,.224,span+.14),"a78158" if gravel else asphalt,angle,slope)
@@ -197,6 +200,7 @@ func road(a,b,r,d):
 				block(mid+right*7.25*side+Vector3.UP*.018,Vector3(.14,.02,span),"d6cfc1",angle,slope)
 			for j in [-1,0,1]:
 				block(mid+Vector3.UP*.018+Vector3(dir.x,tan(slope),dir.y)*j*span/3,Vector3(.16,.021,4),"eee0bd",angle,slope)
+		if causeway: continue
 		if i%2==0 and q.y>=-1900:
 			var base = mid+right*8.65
 			block(base+Vector3.UP*3.6,Vector3(.13,7.2,.13),"434452")
@@ -292,6 +296,9 @@ func workshop():
 
 func lighting(d,dt):
 	t+=dt
+	for rotor in rotors:
+		rotor.visible=rotor.position.distance_to(world(d.p))<radius+120
+		if rotor.visible: rotor.rotate_z(dt*(.45 if d.weather!=4 else .78))
 	var seconds=fmod(d.clock*3,24)
 	for i in signals.size():
 		signals[i].emission_energy_multiplier=4.0 if i%3==(0 if seconds<9 else 1 if seconds>21 else 2) else 0.0
@@ -446,9 +453,12 @@ func districts(d):
 		var at=world(d.nodes[i])
 		for side in [-1,1]:
 			block(at+Vector3(9*side,2.5,0),Vector3(.25,5,.25),mat("ffba47",0,.4,1.6))
-	box(self,Vector3(1840,13.5,-2100),Vector3(680,.75,550),mat("267188",.22,.18))
+	box(self,Vector3(1840,9,-2180),Vector3(630,.75,550),mat("267188",.22,.18))
 	for i in 30:
-		tree(Vector3(1525+rng.randf_range(-20,22),8,-2120+i*6),true)
+		tree(Vector3(1490+rng.randf_range(-12,12),8,-2110+i*6),true)
+	for x in [1382,2665]:
+		var hill=box(self,Vector3(x,37.7,-2500),Vector3(286 if x<1500 else 1020,1.8,1202.54),"7e784d")
+		hill.rotation.x=atan(.065)
 	block(Vector3(575,7,-48),Vector3(2.2,15,2.2),"b8a584",0,0,1)
 	block(Vector3(575,15,-48),Vector3(8,5,8),"f5d1ae",0,0,3)
 	block(Vector3(575,18,-48),Vector3(8.3,1.3,8.3),"a5543a",0,0,2)
@@ -502,3 +512,61 @@ func services(d,atlas):
 			label(self,title,at+Vector3(0,6,.19*face),.77,0 if face==1 else PI)
 		building(at+Vector3(24,0,22),PI/2)
 		building(at+Vector3(-24,0,-24),-PI/2)
+
+func lake_route(d):
+	var teal = mat("1f6968",.21,.46)
+	var trim = mat("ebd9ae",.15,.54)
+	var lamp = mat("62ffdb",0,.45,2.6)
+	var z = d.nodes[37].y
+	var deck = height(z)
+	# Three spans with twin pylons, fans of cables and luminous lane edges.
+	for x in range(1530,2190,22):
+		for side in [-1,1]:
+			var centre=Vector3(x+11,deck,z+side*8.8)
+			block(centre+Vector3.UP*.35,Vector3(22,.72,.46),teal)
+			block(centre+Vector3.UP*.8,Vector3(22,.1,.18),trim)
+			block(centre+Vector3.UP*.5,Vector3(3,.12,.52),lamp)
+			block(centre-Vector3.UP,Vector3(22,1.9,.65),teal)
+	for x in [1750,1970]:
+		block(Vector3(x,deck+29,z),Vector3(4,1.8,23),teal)
+		for side in [-1,1]:
+			var foot=Vector3(x,deck,z+side*10.2)
+			block(foot+Vector3.UP*9,Vector3(3.6,50,2.2),trim)
+			block(foot+Vector3.UP*33,Vector3(3.7,1,2.3),lamp)
+			for j in range(1,6):
+				for direction in [-1,1]:
+					var high=foot+Vector3.UP*(18+j*2)
+					var low=foot+Vector3(19*j*direction,0,0)
+					var cable=box(self,high.lerp(low,.5),Vector3(low.distance_to(high),.17,.17),trim)
+					cable.rotation.z=atan2(high.y-low.y,high.x-low.x)
+	for x in [1650,1850,2050]:
+		var buoy=Vector3(x,10,-2115)
+		block(buoy,Vector3(2,2,2),"d56037",0,0,1)
+		block(buoy+Vector3.UP*1.5,Vector3(.32,1,.32),lamp)
+	for i in 6:
+		var base=Vector3(2520+i*72,0,-1690+i*125)
+		if i<3: base.x-=140
+		else: base.x+=150
+		var h=33+i*2
+		block(base+Vector3.UP*h*.5,Vector3(2.6,h,2.6),trim,0,0,3)
+		block(base+Vector3.UP*h,Vector3(3,3,6),teal)
+		var rotor=Node3D.new()
+		add_child(rotor)
+		rotor.position=base+Vector3(0,h,3.3)
+		rotor.rotation.z=i*.9
+		for n in 3:
+			var arm=Node3D.new()
+			rotor.add_child(arm)
+			arm.rotation.z=TAU*n/3
+			box(arm,Vector3(0,8,0),Vector3(1.12,16,.56),trim)
+			box(arm,Vector3(0,16,0),Vector3(1.14,2,.58),"dd5732")
+		rotors.append(rotor)
+	for pair in [[37,"جسر السد   /   DAM RUSH"],[40,"دورة البويرة   /   TOUR"],[41,"حلبة الرياح   /   WIND FARM"],[44,"ضد الساعة   /   WESTBOUND"]]:
+		var at=world(d.nodes[pair[0]])
+		var facing=PI/2 if pair[0] in [37,40] else 0.0
+		var basis=Basis(Vector3.UP,facing)
+		for side in [-1,1]:
+			block(at+basis*Vector3(side*9,3,0),Vector3(.4,6,.4),teal,facing)
+			label(self,pair[1],at+basis*Vector3(0,6.4,side*.22),.66,facing if side==1 else facing+PI)
+		block(at+Vector3.UP*6.4,Vector3(19,1.8,.38),teal,facing)
+		block(at+Vector3.UP*5.5,Vector3(19,.11,.42),lamp,facing)
