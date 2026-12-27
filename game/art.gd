@@ -5,6 +5,9 @@ var batches = {}
 var rng = RandomNumberGenerator.new()
 var asphalt
 var light_mat
+var signals=[]
+var ridge
+var grain
 var shutter
 var cars = []
 var font
@@ -97,12 +100,12 @@ func label(parent,txt,pos,scale_px,angle=0.0):
 	return l
 
 func height(z):
-	return maxf(0,-z-1900)*0.065
+	return clampf(-z-1900,0,1200)*0.065
 
 func world(v,h=0.0):
 	return Vector3(v.x,height(v.y)+h,v.y)
 
-func setup(d):
+func setup(d,atlas):
 	font = FontVariation.new()
 	font.base_font = ThemeDB.fallback_font
 	font.fallbacks = [load("res://art/NotoKufiArabic-Bold.ttf")]
@@ -123,11 +126,27 @@ func setup(d):
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 85
 	asphalt = mat("474853",0.08,0.84)
+	grain = NoiseTexture2D.new()
+	grain.noise = FastNoiseLite.new()
+	grain.noise.frequency=.32
+	grain.seamless=true
+	grain.as_normal_map=true
+	grain.bump_strength=3
+	asphalt.normal_enabled=true
+	asphalt.normal_texture=grain
+	asphalt.normal_scale=.22
+	asphalt.uv1_scale=Vector3(5,9,5)
 	light_mat = mat("ffdf9f",0,0.7,1.5)
 	box(self,Vector3(0,-1,-1700),Vector3(9000,1.4,9000),"88774f")
+	var hillside=box(self,Vector3(0,37.7,-2500),Vector3(8500,1.8,1202.54),"7e784d")
+	hillside.rotation.x=atan(.065)
+	box(self,Vector3(0,76.7,-3800),Vector3(8500,1.8,1400),"767349")
 	mountains()
 	for r in d.roads:
-		road(d.nodes[r[0]],d.nodes[r[1]],r,d)
+		if atlas.first and maxi(r[0],r[1])>=atlas.first:
+			intercity(d.nodes[r[0]],d.nodes[r[1]])
+		else: road(d.nodes[r[0]],d.nodes[r[1]],r,d)
+	services(d,atlas)
 	garage()
 	workshop()
 	districts(d)
@@ -155,7 +174,7 @@ func mountains():
 	var m = StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mesh(self,st.commit(),Vector3.ZERO,m)
+	ridge=mesh(self,st.commit(),Vector3.ZERO,m)
 
 func road(a,b,r,d):
 	var length = a.distance_to(b)
@@ -169,6 +188,8 @@ func road(a,b,r,d):
 		var slope = atan2(height(q.y+dir.y*10)-height(q.y-dir.y*10),20)
 		var span = length/count/cos(slope)
 		var gravel = r[0] in [12,13,14]
+		if mid.y>.1:
+			block(mid-Vector3.UP*50.3,Vector3(40,100,span+1.5),"816844",angle,slope)
 		block(mid-Vector3.UP*0.17,Vector3(22,.27,span+1.0),"a98964",angle,slope)
 		block(mid-Vector3.UP*.112,Vector3(16,.224,span+.14),"a78158" if gravel else asphalt,angle,slope)
 		if not gravel:
@@ -214,6 +235,7 @@ func building(pos,angle):
 				block(at+basis*Vector3(0,-.54,.92),Vector3(3.7,.8,.2),tint,angle)
 
 func tree(pos,pine):
+	pos.y=height(pos.z)
 	var h = rng.randf_range(3,6)
 	block(pos+Vector3.UP*(h*.5-.3),Vector3(.45,h,.45),"644431",0,0,1)
 	for i in 3:
@@ -244,6 +266,13 @@ func garage():
 	block(Vector3(9,2,-52),Vector3(.13,4,.13),"505764")
 	block(Vector3(9,3.25,-52),Vector3(6,2,.2),"166351")
 	label(self,"10    البويرة\nBOUIRA",Vector3(9,3.25,-51.86),.6)
+	for x in [-8.1,8.1]:
+		block(Vector3(x,2,-378),Vector3(.12,4,.12),"212830")
+		block(Vector3(x,4,-378),Vector3(.64,1.7,.4),"1c2224")
+		for k in 3:
+			var lamp=mat(["fd301e","ffa833","41ed7f"][k],0,.41,.1).duplicate()
+			signals.append(lamp)
+			box(self,Vector3(x,4.5-.5*k,-377.77),Vector3(.38,.37,.06),lamp)
 	for s in [-1,1]:
 		block(Vector3(10.7*s,3,-640),Vector3(.8,6.3,85),"797674")
 		for j in range(-678,-600,8):
@@ -263,9 +292,14 @@ func workshop():
 
 func lighting(d,dt):
 	t+=dt
-	shutter.position.y = move_toward(shutter.position.y,7.4,dt*2.5)
+	var seconds=fmod(d.clock*3,24)
+	for i in signals.size():
+		signals[i].emission_energy_multiplier=4.0 if i%3==(0 if seconds<9 else 1 if seconds>21 else 2) else 0.0
+	ridge.position=world(d.p)+Vector3(0,0,1300)
+	if d.engine or t>0: shutter.position.y = move_toward(shutter.position.y,7.4,dt*2.5)
 	for c in chunks: c[0].visible = c[1].distance_to(d.p)<radius
 	var h = sin((d.clock/60.0-6.45)*PI/12)
+	if d.clock<720: h=sin((d.clock/60.0-5.75)*PI/12)
 	var day = smoothstep(-.13,.15,h)
 	var cloud = [0,.45,.64,.78,.88,.61,.35][d.weather]
 	var dir = Vector3(.36,h,-.94).normalized()
@@ -307,7 +341,7 @@ func shell(root,sections,m):
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return mesh(root,st.commit(),Vector3.ZERO,m)
 
-func vehicle(tint,id=0,hero=false,plate="10"):
+func vehicle(tint,id=0,hero=false,plate="10",spec={}):
 	var car = Node3D.new()
 	add_child(car)
 	var body = mat(tint,.46,.24)
@@ -317,17 +351,40 @@ func vehicle(tint,id=0,hero=false,plate="10"):
 	var roof = [1.54,1.29,1.47,1.43,1.76,1.33,1.57,1.88,1.24,1.99][id%10]
 	var rear = [1.63,.76,1.48,.87,.15,.67,1.57,1.79,.39,1.91][id%10]
 	var length_scale = [1.,1.14,1.06,1.15,1.26,1.1,.83,1.16,1.07,1.2][id%10]
+	if spec:
+		length_scale=spec.wheelbase/2.568
+		if spec.pack=="DZ_CARS":
+			var code=int(spec.id.substr(1))
+			roof+=((code*7)%9-4)*.023
+			rear+=((code*11)%9-4)*.052
+			if code in [6,22,34]: roof=2.1
+			if code in [16,33,35,37]: rear=.24
+			if code in [17,18,27,30,40]: roof=1.18
+			if code in [10,11,15,21,28,29,30,38,39,40]:
+				box(car,Vector3(0,1.19,1.88),Vector3(2.07,.06,.3),trim)
+				for s in [-1,1]: box(car,Vector3(s*.61,1.05,1.87),Vector3(.045,.28,.08),trim)
+			if code==24:
+				box(car,Vector3(0,roof+.12,0),Vector3(.68,.21,.31),"f8b940")
+				label(car,"TAXI",Vector3(0,roof+.12,.17),.14)
+			if code in [7,8,19,20,35,36]:
+				for s in [-1,1]:
+					box(car,Vector3(.66*s,roof+.1,0),Vector3(.065,.11,1.45),trim)
+			if code in [5,23,36]: rear=1.74
 	car.scale = Vector3(1+(id%4)*.024,1,length_scale)
 	shell(car,[[-2.03,.79,.25,.69],[-1.84,.91,.21,.79],[-.77,.94,.21,.91],[1.48,.94,.22,.96],[1.96,.88,.27,.9]],body)
 	shell(car,[[-1.04,.85,.79,.94],[-.37,.748,.88,roof],[rear-.19,.744,.88,roof],[rear+.18,.855,.865,1.01]],glass)
 	shell(car,[[-.43,.748,roof-.085,roof+.014],[rear-.13,.756,roof-.086,roof+.028]],body)
 	var rubber = mat("17171d")
+	var shade=mat("100f1a").duplicate()
+	shade.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	shade.albedo_color=Color(0.018,.012,.025,.64)
+	box(car,Vector3(0,.022,0),Vector3(1.83,.01,3.9),shade)
 	var wheels = []
 	var stop = mat("ff2722",.13,.23,1.1).duplicate()
 	var head = mat("fff4cf",.14,.28,.15).duplicate()
 	for side in [-1,1]:
 		box(car,Vector3(side*.75,(roof+.91)/2,.13),Vector3(.12,roof-.9,.105),trim)
-		box(car,Vector3(side*.767,(roof+.91)/2,rear),Vector3(.13,roof-.84,.135),body).rotation.x=.52
+		box(car,Vector3(side*.767,(roof+.91)/2,rear),Vector3(.13,roof-.84,.135),body).rotation.x=-.52
 		box(car,Vector3(side*.78,(roof+.9)/2,-.704),Vector3(.085,sqrt(pow(roof-.9,2)+.47),.085),body).rotation.x=.82
 		box(car,Vector3(side*.96,.97,-.68),Vector3(.26,.135,.18),body)
 		box(car,Vector3(side*.93,.29,0),Vector3(.08,.14,2.36),trim)
@@ -353,6 +410,10 @@ func vehicle(tint,id=0,hero=false,plate="10"):
 					box(pivot,Vector3(.139*side,0,0),Vector3(.025,.4,.031),silver).rotation.x = i*PI/5
 	box(car,Vector3(0,.43,1.97),Vector3(1.68,.125,.09),trim)
 	box(car,Vector3(0,.59,2),Vector3(.64,.156,.045),"ffb42d")
+	box(car,Vector3(0,.922,1.916),Vector3(1.65,.042,.074),body)
+	box(car,Vector3(0,1.043,1.8),Vector3(.74,.032,.032),trim).rotation.z=.085
+	box(car,Vector3(-.61,.241,1.958),Vector3(.24,.098,.157),silver)
+	box(car,Vector3(-.61,.241,2.04),Vector3(.185,.067,.01),trim)
 	box(car,Vector3(0,.807,1.99),Vector3(.105,.105,.036),silver).rotation.z=.785
 	box(car,Vector3(0,.31,-2.02),Vector3(1.51,.16,.08),trim)
 	if id%10 in [1,2,8]: box(car,Vector3(0,1.04,1.88),Vector3(1.87,.075,.31),trim)
@@ -385,7 +446,7 @@ func districts(d):
 		var at=world(d.nodes[i])
 		for side in [-1,1]:
 			block(at+Vector3(9*side,2.5,0),Vector3(.25,5,.25),mat("ffba47",0,.4,1.6))
-	box(self,Vector3(1840,2,-2100),Vector3(680,.75,550),mat("267188",.22,.18))
+	box(self,Vector3(1840,13.5,-2100),Vector3(680,.75,550),mat("267188",.22,.18))
 	for i in 30:
 		tree(Vector3(1525+rng.randf_range(-20,22),8,-2120+i*6),true)
 	block(Vector3(575,7,-48),Vector3(2.2,15,2.2),"b8a584",0,0,1)
@@ -404,3 +465,40 @@ func districts(d):
 			block(mid+Basis(Vector3.UP,yaw)*Vector3(10.6*side,3,0),Vector3(.7,7,21),"6c645c",yaw)
 		block(mid+Vector3.UP*6.5,Vector3(23,1,21),"706961",yaw)
 		block(mid+Vector3.UP*5.95,Vector3(3,.15,.55),light_mat,yaw)
+
+func intercity(a,b):
+	var dir=a.direction_to(b)
+	var yaw=-dir.angle()-PI/2
+	var right=Vector3(-dir.y,0,dir.x)
+	var count=ceili(a.distance_to(b)/92)
+	for i in count:
+		var p=a.lerp(b,float(i)/count)
+		var q=a.lerp(b,float(i+1)/count)
+		var mid=(world(p)+world(q))*.5
+		var tilt=atan2(height(q.y)-height(p.y),p.distance_to(q))
+		var span=world(p).distance_to(world(q))
+		var desert=mid.z>11000
+		block(mid-Vector3.UP*.14,Vector3(18,.28,span+.15),asphalt,yaw,tilt)
+		block(mid-Vector3.UP*52,Vector3(430,103.6,span+2),"c78f50" if desert else "97845b",yaw,tilt)
+		for s in [-1,1]:
+			block(mid+Vector3.UP*.02+right*7.5*s,Vector3(.17,.02,span),"eee0bd",yaw,tilt)
+			block(mid+right*10*s+Vector3.UP*.45,Vector3(.16,1,.19),"eee0bd",yaw)
+			if desert:
+				block(mid+right*s*rng.randf_range(40,120),Vector3(74,rng.randf_range(5,27),64),"d99a56",0,0,2)
+			else: tree(mid+right*s*rng.randf_range(19,44),mid.z<0)
+		for t2 in range(-3,4):
+			block(mid+Vector3.UP*.017+Vector3(dir.x,tan(tilt),dir.y)*span*t2/7,Vector3(.17,.02,4),"eee0bd",yaw,tilt)
+
+func services(d,atlas):
+	for idx in atlas.service:
+		var row=atlas.service[idx]
+		var at=world(d.nodes[idx])
+		block(at-Vector3.UP*.15,Vector3(28,.28,28),asphalt,0,0,1)
+		for side in [-1,1]:
+			block(at+Vector3(10*side,3.2,0),Vector3(.35,6.4,.35),"243440")
+		block(at+Vector3.UP*6,Vector3(20,2.6,.3),"14524c")
+		var title=row.code+"    "+row.ar+"\n"+row.town
+		for face in [-1,1]:
+			label(self,title,at+Vector3(0,6,.19*face),.77,0 if face==1 else PI)
+		building(at+Vector3(24,0,22),PI/2)
+		building(at+Vector3(-24,0,-24),-PI/2)

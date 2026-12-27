@@ -7,7 +7,10 @@
     "body": 0,
     "power": 6.6,
     "top": 48.78,
-    "grip": 1
+    "grip": 1,
+    "drive": "FWD",
+    "wheelbase": 2.43,
+    "rpm_ratio": 0.904
   },
   {
     "id": "F02",
@@ -17,7 +20,10 @@
     "body": 1,
     "power": 7.35,
     "top": 51.33,
-    "grip": 0.94
+    "grip": 0.94,
+    "drive": "RWD",
+    "wheelbase": 2.657,
+    "rpm_ratio": 0.976
   },
   {
     "id": "F03",
@@ -27,7 +33,10 @@
     "body": 2,
     "power": 7.05,
     "top": 50.42,
-    "grip": 1.1
+    "grip": 1.1,
+    "drive": "AWD",
+    "wheelbase": 2.534,
+    "rpm_ratio": 1.048
   },
   {
     "id": "F04",
@@ -37,7 +46,10 @@
     "body": 3,
     "power": 6.2,
     "top": 47.7,
-    "grip": 1
+    "grip": 1,
+    "drive": "FWD",
+    "wheelbase": 2.72,
+    "rpm_ratio": 0.916
   },
   {
     "id": "F05",
@@ -47,7 +59,10 @@
     "body": 4,
     "power": 6.45,
     "top": 48.6,
-    "grip": 0.87
+    "grip": 0.87,
+    "drive": "RWD",
+    "wheelbase": 3.037,
+    "rpm_ratio": 0.988
   },
   {
     "id": "F06",
@@ -57,7 +72,10 @@
     "body": 5,
     "power": 7.3,
     "top": 51.49,
-    "grip": 0.92
+    "grip": 0.92,
+    "drive": "RWD",
+    "wheelbase": 2.554,
+    "rpm_ratio": 1.06
   },
   {
     "id": "F07",
@@ -67,7 +85,10 @@
     "body": 6,
     "power": 5.9,
     "top": 46.95,
-    "grip": 1.07
+    "grip": 1.07,
+    "drive": "RWD",
+    "wheelbase": 2.18,
+    "rpm_ratio": 0.928
   },
   {
     "id": "F08",
@@ -77,7 +98,10 @@
     "body": 7,
     "power": 6.5,
     "top": 49.01,
-    "grip": 0.92
+    "grip": 0.92,
+    "drive": "AWD",
+    "wheelbase": 2.887,
+    "rpm_ratio": 1.0
   },
   {
     "id": "F09",
@@ -87,7 +111,10 @@
     "body": 8,
     "power": 8.2,
     "top": 54.7,
-    "grip": 1.08
+    "grip": 1.08,
+    "drive": "RWD",
+    "wheelbase": 2.404,
+    "rpm_ratio": 1.072
   },
   {
     "id": "F10",
@@ -97,7 +124,10 @@
     "body": 9,
     "power": 5.85,
     "top": 47.02,
-    "grip": 0.89
+    "grip": 0.89,
+    "drive": "FWD",
+    "wheelbase": 2.96,
+    "rpm_ratio": 0.94
   },
   {
     "id": "P01",
@@ -107,7 +137,10 @@
     "body": 6,
     "power": 6.72,
     "top": 49.98,
-    "grip": 0.927
+    "grip": 0.927,
+    "drive": "FWD",
+    "wheelbase": 2.224,
+    "rpm_ratio": 1.012
   },
   {
     "id": "P02",
@@ -117,7 +150,10 @@
     "body": 0,
     "power": 5.8,
     "top": 47.02,
-    "grip": 0.954
+    "grip": 0.954,
+    "drive": "FWD",
+    "wheelbase": 2.481,
+    "rpm_ratio": 1.084
   },
   {
     "id": "P03",
@@ -127,7 +163,10 @@
     "body": 3,
     "power": 7.41,
     "top": 52.41,
-    "grip": 0.981
+    "grip": 0.981,
+    "drive": "FWD",
+    "wheelbase": 2.757,
+    "rpm_ratio": 0.952
   },
   {
     "id": "P04",
@@ -137,7 +176,10 @@
     "body": 3,
     "power": 6.49,
     "top": 49.46,
-    "grip": 1.008
+    "grip": 1.008,
+    "drive": "RWD",
+    "wheelbase": 2.764,
+    "rpm_ratio": 1.024
   },
   {
     "id": "P05",
@@ -147,7 +189,10 @@
     "body": 7,
     "power": 8.1,
     "top": 54.85,
-    "grip": 1.035
+    "grip": 1.035,
+    "drive": "FWD",
+    "wheelbase": 2.931,
+    "rpm_ratio": 1.096
   },
   {
     "id": "P06",
@@ -157,7 +202,10 @@
     "body": 9,
     "power": 7.18,
     "top": 51.89,
-    "grip": 1.062
+    "grip": 1.062,
+    "drive": "RWD",
+    "wheelbase": 2.997,
+    "rpm_ratio": 0.964
   },
   {
     "id": "P07",
@@ -167,7 +215,10 @@
     "body": 7,
     "power": 6.26,
     "top": 48.94,
-    "grip": 1.089
+    "grip": 1.089,
+    "drive": "AWD",
+    "wheelbase": 2.924,
+    "rpm_ratio": 1.036
   },
   {
     "id": "P08",
@@ -177,7 +228,10 @@
     "body": 4,
     "power": 7.87,
     "top": 54.33,
-    "grip": 1.116
+    "grip": 1.116,
+    "drive": "AWD",
+    "wheelbase": 3.081,
+    "rpm_ratio": 0.904
   },
   {
     "id": "P09",
@@ -187,7 +241,10 @@
     "body": 7,
     "power": 6.95,
     "top": 51.38,
-    "grip": 0.9
+    "grip": 0.9,
+    "drive": "FWD",
+    "wheelbase": 2.917,
+    "rpm_ratio": 0.976
   },
   {
     "id": "P10",
@@ -197,7 +254,10 @@
     "body": 0,
     "power": 6.03,
     "top": 48.42,
-    "grip": 0.927
+    "grip": 0.927,
+    "drive": "FWD",
+    "wheelbase": 2.474,
+    "rpm_ratio": 1.048
   },
   {
     "id": "P11",
@@ -207,7 +267,10 @@
     "body": 3,
     "power": 7.64,
     "top": 53.81,
-    "grip": 0.954
+    "grip": 0.954,
+    "drive": "AWD",
+    "wheelbase": 2.808,
+    "rpm_ratio": 0.916
   },
   {
     "id": "P12",
@@ -217,7 +280,10 @@
     "body": 1,
     "power": 6.72,
     "top": 50.86,
-    "grip": 0.981
+    "grip": 0.981,
+    "drive": "FWD",
+    "wheelbase": 2.724,
+    "rpm_ratio": 0.988
   },
   {
     "id": "P13",
@@ -227,7 +293,10 @@
     "body": 3,
     "power": 5.8,
     "top": 47.9,
-    "grip": 1.008
+    "grip": 1.008,
+    "drive": "AWD",
+    "wheelbase": 2.801,
+    "rpm_ratio": 1.06
   },
   {
     "id": "P14",
@@ -237,7 +306,10 @@
     "body": 5,
     "power": 7.41,
     "top": 53.29,
-    "grip": 1.035
+    "grip": 1.035,
+    "drive": "RWD",
+    "wheelbase": 2.628,
+    "rpm_ratio": 0.928
   },
   {
     "id": "P15",
@@ -247,7 +319,10 @@
     "body": 1,
     "power": 6.49,
     "top": 50.34,
-    "grip": 1.062
+    "grip": 1.062,
+    "drive": "RWD",
+    "wheelbase": 2.724,
+    "rpm_ratio": 1.0
   },
   {
     "id": "P16",
@@ -257,7 +332,10 @@
     "body": 8,
     "power": 10.1,
     "top": 62.33,
-    "grip": 1.089
+    "grip": 1.089,
+    "drive": "RWD",
+    "wheelbase": 2.471,
+    "rpm_ratio": 1.072
   },
   {
     "id": "P17",
@@ -267,7 +345,10 @@
     "body": 1,
     "power": 9.18,
     "top": 59.37,
-    "grip": 1.116
+    "grip": 1.116,
+    "drive": "RWD",
+    "wheelbase": 2.738,
+    "rpm_ratio": 0.94
   },
   {
     "id": "P18",
@@ -277,7 +358,10 @@
     "body": 8,
     "power": 8.26,
     "top": 56.42,
-    "grip": 0.9
+    "grip": 0.9,
+    "drive": "AWD",
+    "wheelbase": 2.464,
+    "rpm_ratio": 1.012
   },
   {
     "id": "P19",
@@ -287,7 +371,10 @@
     "body": 8,
     "power": 7.87,
     "top": 55.21,
-    "grip": 0.927
+    "grip": 0.927,
+    "drive": "RWD",
+    "wheelbase": 2.471,
+    "rpm_ratio": 1.084
   },
   {
     "id": "P20",
@@ -297,7 +384,10 @@
     "body": 7,
     "power": 6.95,
     "top": 52.26,
-    "grip": 0.954
+    "grip": 0.954,
+    "drive": "AWD",
+    "wheelbase": 2.968,
+    "rpm_ratio": 0.952
   },
   {
     "id": "P21",
@@ -307,7 +397,10 @@
     "body": 4,
     "power": 6.03,
     "top": 49.3,
-    "grip": 0.981
+    "grip": 0.981,
+    "drive": "RWD",
+    "wheelbase": 3.141,
+    "rpm_ratio": 1.024
   },
   {
     "id": "P22",
@@ -317,7 +410,10 @@
     "body": 4,
     "power": 7.64,
     "top": 54.69,
-    "grip": 1.008
+    "grip": 1.008,
+    "drive": "RWD",
+    "wheelbase": 3.148,
+    "rpm_ratio": 1.096
   },
   {
     "id": "P23",
@@ -327,7 +423,10 @@
     "body": 7,
     "power": 6.72,
     "top": 51.74,
-    "grip": 1.035
+    "grip": 1.035,
+    "drive": "AWD",
+    "wheelbase": 3.005,
+    "rpm_ratio": 0.964
   },
   {
     "id": "P24",
@@ -337,7 +436,10 @@
     "body": 3,
     "power": 5.8,
     "top": 48.78,
-    "grip": 1.062
+    "grip": 1.062,
+    "drive": "FWD",
+    "wheelbase": 2.831,
+    "rpm_ratio": 1.036
   },
   {
     "id": "P25",
@@ -347,7 +449,10 @@
     "body": 5,
     "power": 7.41,
     "top": 54.17,
-    "grip": 1.089
+    "grip": 1.089,
+    "drive": "RWD",
+    "wheelbase": 2.658,
+    "rpm_ratio": 0.904
   },
   {
     "id": "P26",
@@ -357,7 +462,10 @@
     "body": 2,
     "power": 6.49,
     "top": 51.22,
-    "grip": 1.116
+    "grip": 1.116,
+    "drive": "RWD",
+    "wheelbase": 2.645,
+    "rpm_ratio": 0.976
   },
   {
     "id": "P27",
@@ -367,7 +475,10 @@
     "body": 8,
     "power": 8.1,
     "top": 56.61,
-    "grip": 0.9
+    "grip": 0.9,
+    "drive": "RWD",
+    "wheelbase": 2.501,
+    "rpm_ratio": 1.048
   },
   {
     "id": "P28",
@@ -377,7 +488,10 @@
     "body": 2,
     "power": 7.18,
     "top": 53.65,
-    "grip": 0.927
+    "grip": 0.927,
+    "drive": "AWD",
+    "wheelbase": 2.638,
+    "rpm_ratio": 0.916
   },
   {
     "id": "P29",
@@ -387,7 +501,10 @@
     "body": 8,
     "power": 8.26,
     "top": 57.3,
-    "grip": 0.954
+    "grip": 0.954,
+    "drive": "RWD",
+    "wheelbase": 2.515,
+    "rpm_ratio": 0.988
   },
   {
     "id": "P30",
@@ -397,7 +514,10 @@
     "body": 8,
     "power": 9.87,
     "top": 62.69,
-    "grip": 0.981
+    "grip": 0.981,
+    "drive": "RWD",
+    "wheelbase": 2.501,
+    "rpm_ratio": 1.06
   },
   {
     "id": "P31",
@@ -407,7 +527,10 @@
     "body": 3,
     "power": 6.95,
     "top": 53.14,
-    "grip": 1.008
+    "grip": 1.008,
+    "drive": "FWD",
+    "wheelbase": 2.875,
+    "rpm_ratio": 0.928
   },
   {
     "id": "P32",
@@ -417,7 +540,10 @@
     "body": 0,
     "power": 6.03,
     "top": 50.18,
-    "grip": 1.035
+    "grip": 1.035,
+    "drive": "FWD",
+    "wheelbase": 2.592,
+    "rpm_ratio": 1.0
   },
   {
     "id": "P33",
@@ -427,7 +553,10 @@
     "body": 8,
     "power": 7.64,
     "top": 55.57,
-    "grip": 1.062
+    "grip": 1.062,
+    "drive": "FWD",
+    "wheelbase": 2.538,
+    "rpm_ratio": 1.072
   },
   {
     "id": "P34",
@@ -437,7 +566,10 @@
     "body": 9,
     "power": 6.72,
     "top": 52.62,
-    "grip": 1.089
+    "grip": 1.089,
+    "drive": "FWD",
+    "wheelbase": 3.115,
+    "rpm_ratio": 0.94
   },
   {
     "id": "P35",
@@ -447,7 +579,10 @@
     "body": 7,
     "power": 5.8,
     "top": 49.66,
-    "grip": 1.116
+    "grip": 1.116,
+    "drive": "AWD",
+    "wheelbase": 3.042,
+    "rpm_ratio": 1.012
   },
   {
     "id": "P36",
@@ -457,7 +592,10 @@
     "body": 7,
     "power": 7.41,
     "top": 55.05,
-    "grip": 0.9
+    "grip": 0.9,
+    "drive": "AWD",
+    "wheelbase": 3.028,
+    "rpm_ratio": 1.084
   },
   {
     "id": "P37",
@@ -467,7 +605,10 @@
     "body": 8,
     "power": 6.49,
     "top": 52.1,
-    "grip": 0.927
+    "grip": 0.927,
+    "drive": "RWD",
+    "wheelbase": 2.545,
+    "rpm_ratio": 0.952
   },
   {
     "id": "P38",
@@ -477,7 +618,10 @@
     "body": 0,
     "power": 8.1,
     "top": 57.49,
-    "grip": 0.954
+    "grip": 0.954,
+    "drive": "FWD",
+    "wheelbase": 2.592,
+    "rpm_ratio": 1.024
   },
   {
     "id": "P39",
@@ -487,7 +631,10 @@
     "body": 3,
     "power": 7.18,
     "top": 54.53,
-    "grip": 0.981
+    "grip": 0.981,
+    "drive": "AWD",
+    "wheelbase": 2.868,
+    "rpm_ratio": 1.096
   },
   {
     "id": "P40",
@@ -497,6 +644,9 @@
     "body": 8,
     "power": 8.26,
     "top": 58.18,
-    "grip": 1.008
+    "grip": 1.008,
+    "drive": "RWD",
+    "wheelbase": 2.545,
+    "rpm_ratio": 0.964
   }
 ]

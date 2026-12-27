@@ -18,6 +18,7 @@ func project(p):
 
 func _draw():
 	if not m or m.photo: return
+	atmosphere()
 	var d=m.d
 	var time="%02d:%02d"%[int(d.clock/60),int(d.clock)%60]
 	panel(35,30,270,62)
@@ -31,7 +32,8 @@ func _draw():
 		var e=d.events[d.race]
 		panel(424,30,432,71)
 		txt("%s    •    %d / %d    •    %.2f s"%[e.title,d.position_in_race(),e.ai+1,d.elapsed],434,58,19,GOLD,412,1)
-		txt("GATE    %d / %d"%[d.gate,e.route.size()-1],434,87,17,MINT,412,1)
+		var lap="LAP %d / 2     •     "%(1 if d.gate<=9 else 2) if d.race==1 else ""
+		txt(lap+"GATE    %d / %d"%[d.gate,e.route.size()-1],434,87,17,MINT,412,1)
 		if d.countdown>0 or d.elapsed<.8: txt(str(ceili(d.countdown)) if d.countdown>0 else "GO",465,288,92,PAPER,350,1)
 		if d.wrong: txt("WRONG WAY   /   R",465,180,26,GOLD,350,1)
 	draw_circle(Vector2(153,578),111,INK)
@@ -72,3 +74,40 @@ func line_clip(a,b,c,width):
 	var x=maxf(0,mid-ext)
 	var y=minf(mid+ext,a.distance_to(b))
 	if x<y: draw_line(a+x*v,a+y*v,c,width,true)
+
+func atmosphere():
+	var d=m.d
+	var a=m.age
+	if d.weather in [2,3,4]:
+		var density=[90,190,350][m.ui.quality]
+		if d.weather==2: density/=3
+		for i in density:
+			var x=fmod(137.254*i+18*a,1280)
+			var y=fmod(241.69*i+860*a,720)
+			draw_line(Vector2(x,y),Vector2(x-3,y+13),Color(.77,.86,.95,.44),1)
+		if d.weather==4 and fmod(a,13)<.09: panel(0,0,1280,720,Color(1,1,1,.32))
+	if d.weather==6: panel(0,0,1280,720,Color(.96,.63,.25,.24))
+	if m.cam!=3: return
+	var sweep=sin(a*(2 if m.wipers==1 else 5))*1.13
+	if d.wet>.1 and d.weather in [2,3,4]:
+		for i in 220:
+			var pos=Vector2(fmod(i*785.1,1280),fmod(i*92.88+a*30,635))
+			if not m.wipers or pos.y<104 or fmod(a+i*.31,3)>2.7:
+				draw_circle(pos,2+i%4,Color(.7,.88,.97,.18))
+				draw_arc(pos,2+i%4,.22,1.75,6,Color(1,1,1,.5),1)
+	for x in [372,901]:
+		var origin=Vector2(x,638)
+		var dir=Vector2.UP.rotated(sweep if m.wipers else -1.46)
+		draw_line(origin,origin+dir*445,Color("192027"),6,true)
+	panel(0,615,1280,105,Color("1f232e"))
+	panel(0,604,1280,15,Color("353746"))
+	for s in [-1,1]:
+		var x=640+s*630
+		draw_line(Vector2(x,620),Vector2(x-205*s,0),Color("21202a"),46,true)
+	panel(0,0,1280,22,Color("1b202b"))
+	draw_arc(Vector2(636,776),209,PI,TAU,56,Color("13141c"),35,true)
+	draw_arc(Vector2(636,776),209,4.64,4.78,8,GOLD,34,true)
+	txt(m.catalog.cars[m.catalog.index(d.car)].name,526,643,16,dashboard_color(),220,1)
+
+func dashboard_color():
+	return MINT if m.d.engine else Color.GRAY

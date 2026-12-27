@@ -13,6 +13,10 @@ var zoom=1.0
 var detail=""
 var presets=["بيسي خرا","بيسي متوسط","بيسي تع ناسا"]
 var cfg=ConfigFile.new()
+var config_path="user://display.cfg"
+var listening=0
+var bindings={KEY_W:KEY_W,KEY_S:KEY_S,KEY_A:KEY_A,KEY_D:KEY_D,KEY_SPACE:KEY_SPACE,KEY_I:KEY_I,KEY_L:KEY_L,KEY_B:KEY_B,KEY_V:KEY_V,KEY_H:KEY_H,KEY_SHIFT:KEY_SHIFT,KEY_Q:KEY_Q,KEY_F:KEY_F,KEY_C:KEY_C,KEY_M:KEY_M,KEY_E:KEY_E,KEY_R:KEY_R,KEY_G:KEY_G,KEY_P:KEY_P}
+var deadzone=.16
 var choices=[]
 var scroll=0
 const DARK=Color("101924f5")
@@ -24,7 +28,10 @@ func setup(game):
 	m=game
 	d=m.d
 	font=m.art.font
-	cfg.load("user://display.cfg")
+	if game.bench: config_path="user://benchmark.cfg"
+	cfg.load(config_path)
+	bindings=cfg.get_value("controls","keys",bindings)
+	deadzone=cfg.get_value("controls","deadzone",.16)
 	lang=cfg.get_value("ui","arabic",false)
 	quality=cfg.get_value("video","preset",1)
 	if "--safe" in OS.get_cmdline_user_args(): quality=0
@@ -77,9 +84,10 @@ func btn(s,x,y,w,action,active=false,h=44):
 	return b
 
 func show_menu(which):
+	if which!="keys": listening=0
 	if pending>=0 and which!="graphics":
-		apply(quality)
 		pending=-1
+		apply(quality)
 	m.menu=which
 	for child in get_children():
 		remove_child(child)
@@ -90,10 +98,11 @@ func show_menu(which):
 	if which=="": return
 	box(30,112,530,583)
 	box(30,112,530,4,AQUA)
-	var title={"pause":tr2("Pit stop","توقّف"),"graphics":tr2("Graphics","الرسومات"),"map":tr2("Bouira   /   GPS","البويرة   /   الخريطة"),"garage":tr2("Garage 10","الورشة"),"packs":tr2("Test catalog    •    Offline","كتالوج تجريبي"),"country":tr2("Algeria    /    69","الجزائر    /    69")}
+	var title={"keys":tr2("Controls","التحكم"),"pause":tr2("Pit stop","توقّف"),"graphics":tr2("Graphics","الرسومات"),"map":tr2("Bouira   /   GPS","البويرة   /   الخريطة"),"garage":tr2("Garage 10","الورشة"),"packs":tr2("Test catalog    •    Offline","كتالوج تجريبي"),"country":tr2("Algeria    /    69","الجزائر    /    69")}
 	text(title[which],54,132,26,GOLD,480)
 	btn("×",489,132,46,close,false,38)
 	match which:
+		"keys": controls()
 		"pause": pause_page()
 		"graphics": graphics()
 		"map": map_page()
@@ -120,14 +129,42 @@ func pause_page():
 	btn("Manual   "+str(d.manual),375,348,160,toggle.bind("manual"))
 	btn(tr2("Test catalog","كتالوج تجريبي"),55,400,235,show_menu.bind("packs"))
 	btn(tr2("Photo   /   P","صورة   /   P"),300,400,235,m.photo_mode)
-	btn(tr2("Save and quit","حفظ وخروج"),55,452,480,m.leave)
-	text("%d CR     /     %d REP     /     %d of 8    %s"%[d.credits,d.rep,d.best.size(),"CHAMPION" if d.best.size()==8 else ""],55,514,17,AQUA)
+	btn(tr2("Save and quit","حفظ وخروج"),55,452,235,m.leave)
+	btn(tr2("Controls","التحكم"),300,452,235,show_menu.bind("keys"))
+	text("%d CR     /     %d REP     /     %d of 8    %s"%[d.credits,d.rep,range(8).filter(func(i): return d.best.has(str(i))).size(),"CHAMPION" if range(8).all(func(i): return d.best.has(str(i))) else ""],55,514,17,AQUA)
 	text(detail if detail else "W S   Drive     A D   Steer     SPACE   Handbrake\nI   Engine     B   Flash     V   Wipers     H   Horn\nQ F   Gears     SHIFT   Boost     G   Garage",55,557,17,WHITE,478)
+
+func controls():
+	var names=["Gas","Brake","Left","Right","Handbrake","Ignition","Lights","High beam","Wipers","Horn","Boost","Downshift","Upshift","Camera","Map","Interact","Recover","Garage","Photo"]
+	for i in bindings.size():
+		var k=bindings.keys()[i]
+		btn(names[i]+"    /    "+("…" if listening==k else OS.get_keycode_string(bindings[k])),55+(i%2)*245,188+(i/2)*41,235,listen.bind(k),listening==k,37)
+	btn("Dead zone    %d%%"%roundi(deadzone*100),300,557,235,dead_zone,false,37)
+	btn("Back",55,624,480,show_menu.bind("pause"))
+
+func dead_zone():
+	deadzone=wrapf(deadzone+.05,.06,.36)
+	cfg.set_value("controls","deadzone",deadzone)
+	cfg.save(config_path)
+	show_menu("keys")
+
+func listen(k):
+	listening=k
+	show_menu("keys")
+
+func bind_key(code):
+	if code not in [KEY_ESCAPE,KEY_T]:
+		if code in bindings.values(): bindings[bindings.find_key(code)]=bindings[listening]
+		bindings[listening]=code
+		cfg.set_value("controls","keys",bindings)
+		cfg.save(config_path)
+	listening=0
+	show_menu("keys")
 
 func language():
 	lang=not lang
 	cfg.set_value("ui","arabic",lang)
-	cfg.save("user://display.cfg")
+	cfg.save(config_path)
 	show_menu("pause")
 
 func toggle(k):
@@ -145,7 +182,7 @@ func apply(i):
 	m.art.sun.directional_shadow_max_distance=[35,85,155][i]
 	m.art.radius=[325,560,920][i]
 	Engine.max_fps=[60,60,0][i]
-	if cfg.has_section_key("video","scale") and pending<0:
+	if cfg.has_section_key("video","scale") and pending<0 and not "--safe" in OS.get_cmdline_user_args():
 		get_viewport().scaling_3d_scale=cfg.get_value("video","scale")
 		Engine.max_fps=cfg.get_value("video","cap")
 		m.art.sun.shadow_enabled=cfg.get_value("video","shadow")
@@ -182,7 +219,7 @@ func confirm():
 	cfg.set_value("video","scale",get_viewport().scaling_3d_scale)
 	cfg.set_value("video","shadow",m.art.sun.shadow_enabled)
 	cfg.set_value("video","cap",Engine.max_fps)
-	cfg.save("user://display.cfg")
+	cfg.save(config_path)
 	close()
 
 func _process(dt):
@@ -191,8 +228,21 @@ func _process(dt):
 		rollback.text=tr2("Confirm","تأكيد")+"    /    "+str(ceili(timeout))
 		if timeout<=0: close()
 
+func _input(event):
+	if not m or m.menu!="map": return
+	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+		if not Rect2(581,113,658,473).has_point(event.position): return
+		var closest=30
+		var idx=-1
+		for i in 37:
+			var dist=map_pos(d.nodes[i]).distance_to(event.position)
+			if dist<closest:
+				closest=dist
+				idx=i
+		if idx>=0: navigate(idx)
+
 func map_page():
-	for i in d.events.size():
+	for i in 8:
 		var e=d.events[i]
 		var name2=tr2(e.title,e.ar)
 		if i==6 and not d.revealed: name2="Café 10   /   B × 2"
@@ -227,12 +277,20 @@ func map_pos(pos):
 	return Vector2(902,401)+(pos-center)*.135*zoom
 
 func _draw():
-	if m==null or m.menu!="map": return
+	if m==null: return
+	if m.menu=="country":
+		draw_rect(Rect2(580,112,660,583),DARK)
+		for c in m.atlas.locations:
+			var q=Vector2(904,199)+m.atlas.locations[c]*.0061
+			draw_circle(q,5 if c==10 else 3,GOLD if c==10 else AQUA if m.atlas.first else Color("96a4ad"))
+		draw_string(font,Vector2(643,666),"10   •   BOUIRA    /    "+("PROTOTYPE" if m.atlas.first else "68 LOCKED"),0,-1,17,GOLD)
+	if m.menu!="map": return
 	draw_rect(Rect2(580,112,660,583),DARK)
 	for r in d.roads:
+		if maxi(r[0],r[1])>36: continue
 		draw_line(map_pos(d.nodes[r[0]]),map_pos(d.nodes[r[1]]),Color("8193a1"),4,true)
 	for i in range(1,d.gps.size()): draw_line(map_pos(d.gps[i-1]),map_pos(d.gps[i]),AQUA,4,true)
-	for i in d.events.size():
+	for i in 8:
 		var q=map_pos(d.nodes[1 if i==6 and not d.revealed else d.events[i].route[0]])
 		draw_circle(q,12,Color("225354"))
 		draw_string(font,q+Vector2(-5,6),str(i+1),0,-1,16,WHITE)
@@ -242,7 +300,7 @@ func _draw():
 	draw_string(font,Vector2(605,668),"●  You      ◎  View     /     GPS    %.0f m"%d.distance,0,-1,16,AQUA)
 
 func open_garage():
-	if d.race<0 and d.p.length()<14 and abs(d.speed)<1.39:
+	if d.race<0 and (d.p.length()<14 or m.atlas.nearest_service(d)>=0) and abs(d.speed)<1.39:
 		chosen=m.catalog.index(d.car)
 		detail=""
 		show_menu("garage")
@@ -265,7 +323,7 @@ func garage():
 	btn(tr2("Drive","سوق") if ok else tr2("Locked","مغلقة"),134,354,322,select_car,ok)
 	btn("›",466,354,69,cycle.bind(1))
 	var lvl=d.tune.get(row.id,0)
-	text("%d km/h    /    %.2f m/s²    /    %d CR"%[(row.top+lvl*2)*3.6,row.power+lvl*.5,d.credits],55,409,16)
+	text("%s    /    %d km/h    /    %.2f m/s²    /    %d CR"%[row.drive,(row.top+lvl*2)*3.6,row.power+lvl*.5,d.credits],55,409,16)
 	btn("Stage %d   →   %s"%[lvl,"+7 km/h   •   500 CR" if lvl<3 else "MAX"],55,450,309,upgrade)
 	btn(tr2("Paint","اللون"),375,450,160,paint)
 	btn("Plate    %02d"%d.plate,55,504,150,change_plate)
@@ -323,7 +381,10 @@ func country():
 		var idx=page*12+i
 		if idx>=69: break
 		var row=m.catalog.wilayas[idx]
-		text("%s   %s    %s   /   %s"%[row.code,row.ar,row.town,"FREE" if idx==9 else "LOCKED"],55,184+i*34,15,AQUA if idx==9 else WHITE,475)
+		var unlocked=m.catalog.contains(row)
+		var txt=row.code+"    "+row.ar+"   /   "+row.town
+		if unlocked: btn(txt,55,184+i*34,475,navigate.bind(m.atlas.ids[idx+1]),false,32)
+		else: text(txt+"   •   LOCKED",55,184+i*34,15,WHITE,475)
 	btn("‹",55,622,100,advance.bind(-1))
 	btn("Bouira    /    GPS",165,622,260,show_menu.bind("map"))
 	btn("›",435,622,100,advance.bind(1))

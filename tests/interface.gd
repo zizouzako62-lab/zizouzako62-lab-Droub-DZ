@@ -24,7 +24,7 @@ func check():
 	ui.cycle(2)
 	ui.select_car()
 	assert(d.car=="F03")
-	for name in ["pause","map","garage","country","packs","graphics"]:
+	for name in ["pause","map","garage","country","packs","keys","graphics"]:
 		ui.show_menu(name)
 		await process_frame
 	ui.close()
@@ -35,5 +35,10 @@ func check():
 	var start=d.clock
 	game._physics_process(1.0)
 	assert(d.clock==start)
+	ui.show_menu("keys")
+	ui.listen(KEY_W)
+	ui.bind_key(KEY_UP)
+	assert(ui.bindings[KEY_W]==KEY_UP)
+	ui.close()
 	print("PASS menus, map, rollback and garage")
 	quit()

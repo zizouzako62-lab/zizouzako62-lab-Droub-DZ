@@ -1,12 +1,15 @@
 extends Node3D
+var atlas=preload("res://game/atlas.gd").new()
 var catalog=preload("res://game/catalog.gd").new()
 var ui=preload("res://game/panels.gd").new()
 var audio=preload("res://game/motor.gd").new()
 var capture="--capture" in OS.get_cmdline_user_args()
+var bench="--benchmark" in OS.get_cmdline_user_args()
 var wipers=0
 var lens=0.0
 var age=0.0
 var traffic=[]
+var traffic_z=[]
 var cafe
 var answer=-5.0
 var old_car
@@ -14,8 +17,11 @@ var d = preload("res://game/drive.gd").new()
 var art = preload("res://game/art.gd").new()
 var hud = preload("res://game/hud.gd").new()
 var camera = Camera3D.new()
+var preview
+var preview_id=-1
 var hero
 var rivals = []
+var alternate
 var marker
 var cam = 0
 var menu = ""
@@ -26,15 +32,28 @@ var autosave = 0.0
 var frame = 0
 
 func _ready():
-	if not capture: d.restore()
+	if not capture and not bench: d.restore()
 	if capture:
 		d.p=Vector2(0,-32)
+		if "--pass" in OS.get_cmdline_user_args():
+			d.p=d.nodes[17]
+			d.yaw=d.p.direction_to(d.nodes[18]).angle()+PI/2
 		d.locate()
 		d.engine=true
 		d.lights=1
 		d.speed=15
+	atlas.build(d,catalog)
+	d.locate()
+	if d.away and atlas.first:
+		d.p=d.away
+		d.away=Vector2.ZERO
+	elif d.near.d>12:
+		d.away=d.p
+		d.p=Vector2.ZERO
+		d.yaw=0
+	d.locate()
 	add_child(art)
-	art.setup(d)
+	art.setup(d,atlas)
 	rebuild()
 	art.shutter.position.y=7.4 if d.p.length()>7 else 2.35
 	add_child(audio)
@@ -45,6 +64,7 @@ func _ready():
 	old_car.position=Vector3(577,0,-70)
 	for j in 5:
 		traffic.append(art.vehicle(paint[j%4],j))
+		traffic_z.append(-1450.0+j*260)
 	for i in 3:
 		rivals.append(art.vehicle(paint[i+1],i+1))
 		var parked=art.vehicle(paint[i+1],i+1)
@@ -54,6 +74,8 @@ func _ready():
 	add_child(marker)
 	for s in [-1,1]:
 		art.box(marker,Vector3(7.6*s,2,0),Vector3(.29,4,.29),art.mat("41fbd6",0,.5,2))
+	alternate=marker.duplicate()
+	add_child(alternate)
 	add_child(camera)
 	camera.far=5500
 	camera.fov=65
@@ -62,12 +84,17 @@ func _ready():
 	hud.font=art.font
 	add_child(ui)
 	ui.setup(self)
+	if bench:
+		var run=preload("res://game/benchmark.gd").new()
+		add_child(run)
+		run.call_deferred("run",self)
 
 func rebuild():
 	catalog.apply(d)
 	if hero: hero.queue_free()
 	var row=catalog.cars[catalog.index(d.car)]
-	hero=art.vehicle(paint[d.color_index],int(row.body),true,"%02d"%d.plate)
+	hero=art.vehicle(paint[d.color_index],int(row.body),true,"%02d"%d.plate,row)
+	preview_id=-1
 
 func leave():
 	if d.race<0: d.save_game()
@@ -79,10 +106,13 @@ func photo_mode():
 
 func prompt():
 	if d.crank>0: return "•   •   •"
-	if not d.engine: return "[ I ]    شعل الموتور     /     START ENGINE"
+	if not d.engine: return "[ %s ]    شعل الموتور     /     START ENGINE"%OS.get_keycode_string(ui.bindings[KEY_I])
 	if d.result: return d.result+"     [ E ]"
 	if d.race<0 and d.p.length()<14: return "[ G ]   Garage   /   Choose your starter       [ W ]   Drive"
 	if cafe.visible and d.p.distance_to(d.nodes[1])<20: return "Café 10    /    Stop and tap B twice"
+	if d.race==5: return "DRIFT     %d / 20    •    SPACE + steer"%d.drift
+	if d.race==7:
+		return ("Tunnel   ↖      /      Forest   ↗" if d.branch=="" else d.branch)+"     •     %.1f s left"%maxf(0,180-d.elapsed)
 	if d.race>=0: return ""
 	if d.site()>=0:
 		var e=d.events[d.site()]
@@ -97,7 +127,11 @@ func _input(e):
 	if e is InputEventJoypadButton and e.pressed:
 		var keys={JOY_BUTTON_A:KEY_E,JOY_BUTTON_X:KEY_I,JOY_BUTTON_Y:KEY_C,JOY_BUTTON_BACK:KEY_M,JOY_BUTTON_START:KEY_ESCAPE}
 		if e.button_index in keys and menu=="": action(keys[e.button_index])
-	if e is InputEventKey and e.pressed and not e.echo: action(e.keycode)
+	if e is InputEventKey and e.pressed and not e.echo:
+		if ui.listening:
+			ui.bind_key(e.keycode)
+			return
+		action(ui.bindings.find_key(e.keycode) if e.keycode in ui.bindings.values() else e.keycode)
 
 func action(key):
 	if photo:
@@ -111,6 +145,7 @@ func action(key):
 		KEY_L: d.lights=(d.lights+1)%4
 		KEY_C: cam=(cam+1)%4
 		KEY_R: d.recover()
+		KEY_T: d.retry()
 		KEY_G: ui.open_garage()
 		KEY_P: photo_mode()
 		KEY_V: wipers=(wipers+1)%3
@@ -127,27 +162,33 @@ func action(key):
 			if d.race<0: ui.show_menu("map")
 
 func held(k):
-	return Input.is_key_pressed(k)
+	return Input.is_key_pressed(ui.bindings.get(k,k))
 
 func _physics_process(dt):
-	if menu!="" or photo: return
+	if menu!="" or photo or bench or capture: return
 	age+=dt
 	var gas=int(held(KEY_W))-int(held(KEY_S))+Input.get_joy_axis(0,JOY_AXIS_TRIGGER_RIGHT)-Input.get_joy_axis(0,JOY_AXIS_TRIGGER_LEFT)
 	var turn=Input.get_joy_axis(0,JOY_AXIS_LEFT_X)
-	if absf(turn)<.16: turn=0
+	if absf(turn)<ui.deadzone: turn=0
 	turn+=int(held(KEY_D))-int(held(KEY_A))
+	if d.race<0 and int(age/240)>int((age-dt)/240):
+		d.weather=[1,2,3,1,0,5,4,0][int(age/240-1)%8]
 	d.step(dt,clampf(gas,-1,1),clampf(turn,-1,1),held(KEY_SPACE) or Input.is_joy_button_pressed(0,JOY_BUTTON_B),held(KEY_SHIFT))
-	if photo: return
+	if d.race<0:
+		for i in traffic.size():
+			var z=traffic_z[i]
+			if z>=-389 and z< -388 and fmod(d.clock*3,24)<9: continue
+			traffic_z[i]=z+dt*(8+i) if z< -85 else -1450
 	autosave+=dt
-	if autosave>10 and d.race<0:
+	if not capture and autosave>10 and d.race<0:
 		d.save_game()
 		autosave=0
 
 func _notification(what):
-	if what==NOTIFICATION_WM_CLOSE_REQUEST and d.race<0: d.save_game()
+	if what==NOTIFICATION_WM_CLOSE_REQUEST and d.race<0 and not capture and not bench: d.save_game()
 
 func _process(dt):
-	art.lighting(d,dt)
+	art.lighting(d,dt if (menu in ["","graphics"] and not photo) or bench else 0.0)
 	if menu=="" and not photo: audio.mix_motor(d,held(KEY_W),held(KEY_H),cam==3)
 	cafe.visible=d.night() and d.race<0
 	cafe.get_meta("flash").emission_energy_multiplier=8 if age-answer<.8 and int((age-answer)*5)%2==0 else .1
@@ -156,14 +197,15 @@ func _process(dt):
 	for i in traffic.size():
 		var v=traffic[i]
 		v.visible=d.race<0 and (not d.night() or i<2)
-		var z=fmod(i*270+age*(8+i),1350)
-		v.position=Vector3(-3.6,0,-1450+z)
+		v.position=Vector3(-3.6,0,traffic_z[i])
 		v.rotation.y=PI
 	if photo: lens+=dt*.42
 	var pos=art.world(d.p,.03)
 	var forward=Vector3(d.fwd().x,0,d.fwd().y)
 	hero.position=pos
 	hero.rotation.y=-d.yaw
+	var slope=art.height(pos.z+forward.z)-art.height(pos.z)
+	hero.rotation.x=atan(slope)
 	hero.rotation.z=-d.steer*minf(abs(d.speed)*.002,.045)
 	var high=held(KEY_B) or d.lights==2
 	var on=high or d.lights==1 or (d.lights==3 and (d.clock>1080 or d.clock<400))
@@ -181,12 +223,31 @@ func _process(dt):
 			car.position=art.world(b.p)
 			car.rotation.y=-b.dir.angle()-PI/2
 	var idx=d.target if d.race<0 else d.events[d.race].route[d.gate]
+	alternate.visible=d.race==7 and d.gate==2
+	if alternate.visible:
+		alternate.position=art.world(d.nodes[23])
+		alternate.rotation.y=-d.nodes[19].direction_to(d.nodes[23]).angle()-PI/2
 	marker.position=art.world(d.nodes[idx])
 	if d.race>=0: marker.rotation.y=-d.nodes[d.events[d.race].route[d.gate-1]].direction_to(d.nodes[idx]).angle()-PI/2
 	else: marker.rotation.y=0
 	hero.visible=cam!=3
 	camera.position=pos+Vector3.UP*[2.67,1.19,.61,1.25][cam]+forward*[-6.35,1.05,2.15,.4][cam]
-	camera.look_at(pos+forward*14+Vector3.UP*.59)
+	camera.position.y+=slope*[-6.35,1.05,2.15,.4][cam]
+	camera.look_at(pos+forward*14+Vector3.UP*(.59+slope*14))
+	if menu=="garage":
+		hero.visible=false
+		if preview_id!=ui.chosen:
+			if preview: preview.queue_free()
+			preview_id=ui.chosen
+			var row=catalog.cars[ui.chosen]
+			preview=art.vehicle(paint[d.color_index],int(row.body),true,"%02d"%d.plate,row)
+		preview.visible=true
+		preview.position=pos
+		preview.rotation.y=.86
+		preview.get_meta("beam").light_energy=0
+		camera.position=pos+Vector3(0,1.87,5.2)
+		camera.look_at(pos+Vector3(-2.25,.8,0))
+	elif preview: preview.visible=false
 	if photo:
 		hero.visible=true
 		camera.position=pos+Vector3(cos(lens)*5,1.38,sin(lens)*5)
@@ -195,5 +256,5 @@ func _process(dt):
 	frame+=1
 	if capture and frame==8:
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("/workspace/scratch/drive.png")
+		get_viewport().get_texture().get_image().save_png("user://drive.png")
 		get_tree().quit()

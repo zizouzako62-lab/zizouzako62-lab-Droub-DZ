@@ -45,6 +45,7 @@ var manual = false
 var tc = true
 var abs_on = true
 var stats = {"power":6.6,"grip":1.0,"top":49.0}
+var away=Vector2.ZERO
 var views = []
 var found = false
 var repairs = []
@@ -53,6 +54,7 @@ var flashes = -10.0
 var parked_id = ""
 var plate = 10
 var color_index = 0
+var last_race=-1
 var drift = 0.0
 var branch = ""
 var viewpoints = {6:"Cedar Pass",18:"Tikjda",22:"Tilesdit"}
@@ -144,7 +146,7 @@ func explore():
 			views.append(i)
 			rep+=25
 			credits+=250
-			result=viewpoints[i]+"   /   +250 CR"
+			if result=="": result=viewpoints[i]+"   /   +250 CR"
 			save_game()
 	if not found and p.distance_to(nodes[14])<15:
 		found=true
@@ -163,6 +165,7 @@ func enter():
 		events[7].route=[18,19,20,21,22]
 	branch=""
 	drift=0
+	last_race=id
 	race = id
 	var e = events[id]
 	gate = 1
@@ -174,6 +177,16 @@ func enter():
 	p += fwd().orthogonal()*1.8
 	for j in e.ai:
 		bots.append({"p":nodes[e.route[0]]-fwd()*(3+6*((j+1)/2))+fwd().orthogonal()*(-1.8 if j%2==0 else 1.8),"v":0.0,"i":1,"dir":fwd(),"finish":0.0})
+
+func retry():
+	if last_race<0 or not engine or (race<0 and result==""): return
+	var start=events[last_race].route[0]
+	if race<0 and p.distance_to(nodes[events[last_race].route.back()])>24: return
+	abort()
+	speed=0
+	p=nodes[start]
+	locate()
+	enter()
 
 func abort():
 	race = -1
@@ -223,7 +236,7 @@ func tick_race(dt,old):
 		var end = nodes[path[b.i]]
 		var along = nodes[path[b.i-1]].direction_to(end)
 		var prev = b.p
-		var cap = (21+j*2.7)*(1-wet*0.17)
+		var cap = (21+j*2.7)*(1-wet*0.17)*(0.76 if path[b.i-1] in [12,13,14] else 1.0)
 		if b.i+1<path.size() and prev.distance_to(end)<35+j*4:
 			cap *= 0.55+0.45*maxf(0,along.dot(end.direction_to(nodes[path[b.i+1]])))
 		b.v = move_toward(b.v,cap,(4+j*0.35 if b.v<cap else 8)*dt)
@@ -255,11 +268,14 @@ func tick_race(dt,old):
 			if found and not repairs.has(race): repairs.append(race)
 			var rank = position_in_race()
 			var prize = int(e.cash/rank)
+			var championship = race<8 and not best.has(str(race)) and range(8).all(func(i): return i==race or best.has(str(i)))
+			if championship: prize+=5000
 			credits += prize
 			rep += 100/rank
 			best[str(race)] = minf(best.get(str(race),INF),elapsed)
 			abort()
 			result = "%s   /   #%d     %.2f s     +%d CR" % [e.title,rank,elapsed,prize]
+			if championship: result="BOUIRA CHAMPION   /   +%d CR"%prize
 			save_game()
 
 func step(dt,gas,turn,hand,nitro):
@@ -275,9 +291,11 @@ func step(dt,gas,turn,hand,nitro):
 	wet = move_toward(wet,1.0 if weather in [2,3,4] else 0.0,dt*(0.05 if weather in [2,3,4] else 0.012))
 	var old = p
 	var v = absf(speed)
+	var drive_type=stats.get("drive","FWD")
 	var grip = stats.grip*(1-0.36*wet)*(0.64 if near.r[0] in [12,13,14] else 0.58 if near.d>8 else 1.0)
 	steer = move_toward(steer,turn,dt*(4.6 if turn==0 else 2.75))
 	braking = gas*speed<0
+	if drive_type=="AWD" and near.r[0] in [12,13,14]: grip*=1.22
 	var active = engine and nitro and boost>0 and gas>0 and race<0
 	boost = clampf(boost+dt*(-0.33 if active else 0.07),0,1)
 	turbo = move_toward(turbo,clampf(rpm/4800,0,1) if engine and gas>0 else 0.0,dt*1.4)
@@ -290,22 +308,24 @@ func step(dt,gas,turn,hand,nitro):
 		speed += dt*gas*minf(power*sqrt(ratio),9*grip)
 	speed = move_toward(speed,0,dt*(0.42+v*v*0.00048+(3 if near.d>8 else 0)))
 	if not manual: gear = clampi(1+int(v/10),1,6)
-	var rev = 840+v*520/(1+(gear-1)*0.75)
+	var rev = 840+v*520*stats.get("rpm_ratio",1.0)/(1+(gear-1)*0.75)
 	rpm = move_toward(rpm,clampf(6300 if hand and gas>0 else rev,820,7350) if engine else 360 if crank else 0,dt*5100)
 	var spin = steer*clampf(speed/6,-1,1)*(1.95/(1+v*0.044))*grip
+	spin*=2.43/stats.get("wheelbase",2.43)
 	yaw += spin*dt*(1.5 if hand else 1.0)
-	slip = lerpf(slip,spin*(0.52 if hand else 0.08 if tc else 0.22),minf(1,dt*6))
+	slip = lerpf(slip,spin*(0.52 if hand else 0.08 if tc else 0.22)*(1.23 if drive_type=="RWD" else 1.0),minf(1,dt*6))
 	p += fwd().rotated(-slip)*speed*dt
 	locate()
 	if near.d>11 or (p.y>6.1 and p.y<10 and abs(p.x)<5):
 		p = old
 		speed *= -0.18
 		locate()
+	var free_drive=race<0
 	tick_race(dt,old)
-	explore()
+	if free_drive: explore()
 
 func save_game():
-	var state = {"x":p.x,"z":p.y,"yaw":yaw,"car":car,"credits":credits,"rep":rep,"clock":clock,"weather":weather,"wet":wet,"best":best,"tune":tune,"views":views,"revealed":revealed,"repairs":repairs,"found":found,"parked_id":parked_id,"color_index":color_index,"plate":plate}
+	var state = {"target":target,"away":away,"x":p.x,"z":p.y,"yaw":yaw,"car":car,"credits":credits,"rep":rep,"clock":clock,"weather":weather,"wet":wet,"best":best,"tune":tune,"views":views,"revealed":revealed,"repairs":repairs,"found":found,"parked_id":parked_id,"color_index":color_index,"plate":plate}
 	var f = FileAccess.open(slot+".new",FileAccess.WRITE)
 	if not f: return
 	f.store_var(state)
@@ -322,5 +342,6 @@ func restore():
 			p = Vector2(s.x,s.z)
 			for k in s:
 				if k not in ["x","z"]: set(k,s[k])
+			if not graph.has_point(target): target=3
 			locate()
 			return
