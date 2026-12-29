@@ -24,11 +24,24 @@ func _draw():
 	panel(35,30,270,62)
 	panel(35,30,5,62,GOLD)
 	txt("DROUB   /   DZ",54,56,20)
-	txt("v0.1.1",222,55,14,GOLD)
+	txt("v"+m.ui.version,222,55,14,GOLD)
 	txt("10    BOUIRA     •     البويرة",54,81,15,MINT)
 	panel(982,30,263,45)
 	txt(time+"    /    "+m.forecasts[d.weather],994,59,17,PAPER,239,HORIZONTAL_ALIGNMENT_CENTER)
+	if m.ui.fps_on and reading!="":
+		var size=m.ui.fps_size
+		var w=font.get_string_size(reading,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x+22
+		var x=[35,(1280-w)*.5,1245-w][m.ui.fps_position]
+		if m.ui.fps_bg: panel(x,0,w,27)
+		txt(reading,x+10,20,size,MINT)
 	if m.menu!="": return
+	if d.job>=0:
+		panel(416,31,448,73)
+		txt(d.JOBS[d.job],425,60,20,GOLD,430,1)
+		txt("%.0f m    /    %d%%    /    %d s    •    %d DZD"%[d.distance,d.cargo,maxf(0,240-d.job_time),d.credits],425,88,16,MINT,430,1)
+	if d.race<0 and d.wear()>0:
+		panel(972,510,273,35)
+		txt("REPAIR    %d DZD    /    %d%%"%[d.repair_cost(),d.wear()],980,534,15,GOLD,255,1)
 	if d.race>=0:
 		var e=d.events[d.race]
 		panel(424,30,432,71)
@@ -51,7 +64,7 @@ func _draw():
 	draw_circle(Vector2(153,578),111,INK)
 	draw_arc(Vector2(153,578),111,0,TAU,100,Color("8faaa9"),2,true)
 	for r in d.roads:
-		line_clip(project(d.nodes[r[0]]),project(d.nodes[r[1]]),Color("67747c"),5)
+		line_clip(project(d.nodes[r[0]]),project(d.nodes[r[1]]),GOLD if r==[47,48] else Color("67747c"),5)
 	var line=d.gps
 	if d.race>=0:
 		line=[d.p]
@@ -96,13 +109,16 @@ func atmosphere():
 	var d=m.d
 	var a=m.age
 	if d.weather in [2,3,4]:
-		var density=[90,190,350][m.ui.quality]
+		var density=int([90,190,350,190][m.ui.quality]*d.intensity)
 		if d.weather==2: density/=3
 		for i in density:
-			var x=fmod(137.254*i+18*a,1280)
+			var x=fmod(137.254*i+72*d.wind*a,1280)
 			var y=fmod(241.69*i+860*a,720)
 			draw_line(Vector2(x,y),Vector2(x-3,y+13),Color(.77,.86,.95,.44),1)
 		if d.weather==4 and fmod(a,13)<.09: panel(0,0,1280,720,Color(1,1,1,.32))
+	if d.weather==7:
+		for i in int(180*d.intensity):
+			draw_circle(Vector2(fposmod(i*273.2+a*60*d.wind,1280),fposmod(i*181.28+a*(90+i%100),720)),1.2+i%3,Color(.92,.96,1,.7))
 	if d.weather==6: panel(0,0,1280,720,Color(.96,.63,.25,.24))
 	if m.cam!=3: return
 	var sweep=sin(a*(2 if m.wipers==1 else 5))*1.13
@@ -128,3 +144,27 @@ func atmosphere():
 
 func dashboard_color():
 	return MINT if m.d.engine else Color.GRAY
+
+var samples=[]
+var sample_timer=0.0
+var reading=""
+var prev_ms=0
+func _process(_dt):
+	var now=Time.get_ticks_usec()
+	if prev_ms:
+		var interval=(now-prev_ms)/1000000.0
+		if interval>0.0: samples.append(interval)
+		if samples.size()>240: samples.pop_front()
+		sample_timer+=interval
+	prev_ms=now
+	if sample_timer>=.25 and not samples.is_empty() and m and m.ui.fps_on:
+		sample_timer=0.0
+		var mean=samples.reduce(func(a,b): return a+b,0.0)/samples.size()
+		reading="%.0f FPS"%(1.0/mean)
+		if m.ui.fps_detail:
+			var sorted=samples.duplicate()
+			sorted.sort()
+			var count=ceili(samples.size()*.01)
+			var total=0.0
+			for i in count: total+=sorted[-i-1]
+			reading+="    %.1f ms   •   1%% low %.1f    %d×%d"%[1000*mean,count/total,get_window().size.x,get_window().size.y]

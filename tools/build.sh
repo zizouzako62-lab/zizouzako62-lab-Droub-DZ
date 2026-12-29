@@ -4,5 +4,5 @@ cd "$(dirname "$0")/.."
 mkdir -p build
 godot --headless --import
 ./tools/test.sh
-godot --headless --export-release Windows
+bash tools/windows.sh
 godot --headless --export-release Linux

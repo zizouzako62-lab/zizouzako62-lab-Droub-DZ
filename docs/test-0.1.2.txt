@@ -1,0 +1,50 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+1 connected hubs / 12 starts
+69 connected hubs / 80 starts
+PASS atlas
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Stopping from 108 km/h  dry 40.1584510803223  wet 60.9325408935547
+F01 Houma Sprint   /   #4     96.85 s     +300 DZD    (889.9998, -1199.928)  7  0
+F01 Workshop Circuit   /   #3     272.75 s     +700 DZD    (459.9923, -1200.0)  18  0
+F01 Tikjda Climb   /   #2     74.12 s     +875 DZD    (1420.062, -2819.985)  5  0
+F01 Tilesdit TT   /   #1     78.62 s     +1650 DZD   •   Ghost saved    (890.0, -699.9717)  4  0
+F01 Gravel Rally   /   #1     57.87 s     +1600 DZD    (-0.060465, -79.99998)  4  0
+F01 Drift • 20 pts   /   #1     118.72 s     +1850 DZD    (-750.0011, -1200.0)  5  67.8542139791235
+F01 Night Duel   /   #1     111.55 s     +2400 DZD    (0.02897, 279.9423)  6  0
+F01 Beat the Sunrise   /   #1     59.18 s     +3000 DZD  Forest  (1430.03, -2099.897)  4  0
+F01 Dam Rush   /   #3     141.60 s     +733 DZD    (889.9342, -700.0003)  8  0
+F01 Westbound TT   /   #1     126.05 s     +1900 DZD   •   Ghost saved    (1429.933, -2099.945)  8  0
+F01 Wind Farm   /   #1     163.33 s     +2600 DZD    (2400.036, -1870.097)  6  0
+F01 Bouira Tour   /   #4     329.80 s     +1125 DZD    (2190.055, -2180.0)  23  0
+F01 Beat the Sunrise   /   #1     88.02 s     +3000 DZD  Tunnel  (1430.018, -2099.942)  6  0
+F02 Beat the Sunrise   /   #1     57.68 s     +3000 DZD  Forest  (1430.013, -2099.955)  4  0
+F02 Beat the Sunrise   /   #1     85.80 s     +3000 DZD  Tunnel  (1430.004, -2099.988)  6  0
+F03 Beat the Sunrise   /   #1     59.72 s     +3000 DZD  Forest  (1430.016, -2099.946)  4  0
+F03 Beat the Sunrise   /   #1     88.80 s     +3000 DZD  Tunnel  (1430.014, -2099.956)  6  0
+PASS career and ownership
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Bread rough  316.356738353148m, 32.2166666666661s, 75.7728765468514%   648 DZD net
+Bread smooth  542.502414308488m, 47.3166666666653s, 95.3538363147295%   703 DZD net
+PASS both bread routes, settlement, cancel, retry, timeout, cargo gate, impact, repair, previous save, midnight
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS 1800 simulated seconds, 30378 m, 180 save checks, no resets
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS menus, map, rollback and garage
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS Lake Cup, single payout, legacy saves, map, ghost, photo
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Houma Sprint   /   #1     76.60 s     +1200 DZD at (889.9987, -1199.838) gate 7
+PASS first drive, sprint, reward and reload
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS vehicle catalog and restored test pack
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS 47 store previews, custom recall and timeout, market ownership, manual slot, clock and job isolation

@@ -12,9 +12,27 @@ var timeout=0.0
 var rollback
 var zoom=1.0
 var detail=""
-var presets=["بيسي خرا","بيسي متوسط","بيسي تع ناسا"]
+var presets=["بيسي تع حاج عومار","لباس بيه","بيسي تاع ناسا","إعدادات تاعك"]
+var custom=[.9,60,true,1,560]
+var accepted=[]
+var fps_on=true
+var fps_position=0
+var fps_size=15
+var fps_detail=false
+var fps_bg=true
+var model_angle=.82
+var region=0
+var manual_slot=1
+var adjusting=false
+var time_buffer=""
+var back_to="home"
+var version=ProjectSettings.get_setting("application/config/version")
+var tried=false
+var original_size=Vector2i.ZERO
+var original_mode=0
+var safe=false
 var cfg=ConfigFile.new()
-var config_path="user://display.cfg"
+var config_path="user://display012.cfg"
 var listening=0
 var bindings={KEY_W:KEY_W,KEY_S:KEY_S,KEY_A:KEY_A,KEY_D:KEY_D,KEY_SPACE:KEY_SPACE,KEY_I:KEY_I,KEY_L:KEY_L,KEY_B:KEY_B,KEY_V:KEY_V,KEY_H:KEY_H,KEY_SHIFT:KEY_SHIFT,KEY_Q:KEY_Q,KEY_F:KEY_F,KEY_C:KEY_C,KEY_M:KEY_M,KEY_E:KEY_E,KEY_R:KEY_R,KEY_G:KEY_G,KEY_P:KEY_P}
 var deadzone=.16
@@ -30,15 +48,31 @@ func setup(game):
 	d=m.d
 	font=m.art.font
 	if game.bench: config_path="user://benchmark.cfg"
-	cfg.load(config_path)
+	if cfg.load(config_path)!=OK and not game.bench:
+		var previous=ConfigFile.new()
+		if previous.load("user://display.cfg")==OK:
+			for section in ["driving","controls"]:
+				if previous.has_section(section):
+					for key in previous.get_section_keys(section): cfg.set_value(section,key,previous.get_value(section,key))
+	custom=cfg.get_value("video","custom",custom)
+	accepted=custom.duplicate()
+	fps_on=cfg.get_value("ui","fps",true)
+	fps_position=cfg.get_value("ui","position",0)
+	fps_size=cfg.get_value("ui","size",15)
+	fps_detail=cfg.get_value("ui","expanded",false)
+	fps_bg=cfg.get_value("ui","back",true)
 	d.ghost.enabled=cfg.get_value("driving","ghost",true)
 	bindings=cfg.get_value("controls","keys",bindings)
 	deadzone=cfg.get_value("controls","deadzone",.16)
-	lang=cfg.get_value("ui","arabic",false)
-	quality=clampi(cfg.get_value("video","preset",0),0,2)
-	if "--safe" in OS.get_cmdline_user_args(): quality=0
+	lang=cfg.get_value("ui","arabic",true)
+	quality=clampi(cfg.get_value("video","preset",0),0,3)
+	safe="--safe" in OS.get_cmdline_user_args()
+	if safe: quality=0
+	if DisplayServer.get_name()!="headless" and (safe or cfg.has_section_key("video","resolution")):
+		get_window().size=Vector2i(1280,720) if safe else cfg.get_value("video","resolution")
+		get_window().mode=Window.MODE_WINDOWED if safe else cfg.get_value("video","mode",0)
 	apply(quality)
-	if not cfg.has_section("video") and not m.capture: show_menu("graphics")
+	if not m.capture and not m.bench: show_menu("home")
 
 func tr2(en,ar):
 	return ar if lang else en
@@ -61,6 +95,7 @@ func text(s,x,y,size=17,col=WHITE,w=450):
 	l.position=Vector2(x,y)
 	l.size.x=w
 	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_constant_override("line_spacing",0)
 	l.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT if lang else HORIZONTAL_ALIGNMENT_LEFT
 	l.mouse_filter=MOUSE_FILTER_IGNORE
 	add_child(l)
@@ -76,7 +111,9 @@ func btn(s,x,y,w,action,active=false,h=44):
 	for state in ["normal","hover","pressed","focus"]:
 		var style=StyleBoxFlat.new()
 		style.bg_color=Color("25444c") if state!="normal" or active else Color("213041")
-		style.border_width_left=4
+		style.set_corner_radius_all(7)
+		style.border_width_right=4 if lang else 0
+		style.border_width_left=0 if lang else 4
 		style.border_color=GOLD if active else AQUA if state!="normal" else Color("364753")
 		b.add_theme_stylebox_override(state,style)
 	b.add_theme_color_override("font_color",GOLD if active else WHITE)
@@ -87,8 +124,20 @@ func btn(s,x,y,w,action,active=false,h=44):
 
 func show_menu(which):
 	if which!="keys": listening=0
+	if which!="time":
+		adjusting=false
+		time_buffer=""
+	if which in ["home","pause","garage","phone"]: back_to=which
+	if which=="graphics" and m.menu!="graphics":
+		original_size=get_window().size
+		original_mode=get_window().mode
+		tried=false
 	if pending>=0 and which!="graphics":
 		pending=-1
+		custom=accepted.duplicate()
+		if tried:
+			get_window().mode=original_mode
+			if original_mode==Window.MODE_WINDOWED: get_window().size=original_size
 		apply(quality)
 	m.menu=which
 	for child in get_children():
@@ -98,12 +147,33 @@ func show_menu(which):
 	rollback=null
 	queue_redraw()
 	if which=="": return
-	box(30,112,530,583)
-	box(30,112,530,4,AQUA)
+	var bg=Panel.new()
+	bg.position=Vector2(30,104)
+	bg.size=Vector2(530,590)
+	var base=StyleBoxFlat.new()
+	base.bg_color=Color("0c1724f5")
+	base.set_corner_radius_all(16)
+	base.shadow_size=12
+	base.shadow_color=Color(0,0,0,.35)
+	bg.add_theme_stylebox_override("panel",base)
+	bg.mouse_filter=MOUSE_FILTER_IGNORE
+	add_child(bg)
+	box(437,104,95,4,AQUA)
 	var title={"keys":tr2("Controls","التحكم"),"pause":tr2("Pit stop","توقّف"),"graphics":tr2("Graphics","الرسومات"),"map":tr2("Bouira   /   GPS","البويرة   /   الخريطة"),"garage":tr2("Garage 10","الورشة"),"packs":tr2("Test catalog    •    Offline","كتالوج تجريبي"),"country":tr2("Algeria    /    69","الجزائر    /    69")}
-	text(title[which],54,132,26,GOLD,480)
-	btn("×",489,132,46,close,false,38)
+	title.merge({"tune":"تعديل السيارة","home":"دروب  DZ","jobs":tr2("Work","نحوس على خدمة"),"time":tr2("Time & weather","الوقت والطقس"),"phone":tr2("Phone","التليفون"),"garage":tr2("Garage","الڨاراج"),"graphics":tr2("Graphics","الغرافيك"),"map":tr2("Bouira • GPS","وين نروحو؟"),"packs":"متجر دروب DZ","model":"متجر دروب DZ","region":"متجر دروب DZ","market":tr2("Used cars","سوق السيارات المستعملة"),"profiles":tr2("Profiles","الحفظ"),"fps":"FPS   /   الغرافيك","confirm":tr2("Confirm","نأكّد؟")},true)
+	text(title[which],55 if not lang else 110,118,25,GOLD,420)
+	btn("×",55 if lang else 489,123,44,close,false,37)
 	match which:
+		"tune": tune_preview()
+		"home": home()
+		"jobs": work()
+		"phone": phone()
+		"time": clock_menu()
+		"fps": counters()
+		"profiles": profiles()
+		"model","region": store_detail(which=="model")
+		"market": market()
+		"confirm": purchase()
 		"keys": controls()
 		"pause": pause_page()
 		"graphics": graphics()
@@ -118,25 +188,30 @@ func close():
 	show_menu("")
 
 func pause_page():
-	btn(tr2("Resume","كمّل"),55,192,480,close,true)
-	if d.race<0:
-		btn(tr2("Road map","الخريطة"),55,244,235,show_menu.bind("map"))
-		btn(tr2("Garage","الورشة"),300,244,235,open_garage)
+	btn(tr2("Resume","كمّل من وين حبست"),55,192,480,close,true)
+	if d.job>=0:
+		btn(tr2("Abandon job","نحبس الخدمة"),55,244,480,cancel_work)
+	elif d.race<0:
+		btn(tr2("Road map","وين نروحو؟"),55,244,235,show_menu.bind("map"))
+		btn(tr2("Garage","الڨاراج"),300,244,235,open_garage)
 	else:
 		btn(tr2("Abort event","إلغاء السباق"),55,244,480,abort)
-	btn(tr2("Graphics","الرسومات"),55,296,235,show_menu.bind("graphics"))
+	btn(tr2("Graphics","الغرافيك"),55,296,235,show_menu.bind("graphics"))
 	btn("العربية    /    EN",300,296,235,language)
 	btn("ABS    "+str(d.abs_on),55,348,150,toggle.bind("abs_on"))
 	btn("TC    "+str(d.tc),215,348,150,toggle.bind("tc"))
 	btn("Manual   "+str(d.manual),375,348,160,toggle.bind("manual"))
-	btn(tr2("Test catalog","كتالوج تجريبي"),55,400,235,show_menu.bind("packs"))
+	btn("متجر دروب DZ",55,400,235,show_menu.bind("packs"))
 	btn(tr2("Photo   /   P","صورة   /   P"),300,400,235,m.photo_mode)
 	btn(tr2("Save and quit","حفظ وخروج"),55,452,235,m.leave)
 	btn(tr2("Controls","التحكم"),300,452,235,show_menu.bind("keys"))
-	text("%d CR     /     %d REP     /     %d of 8    %s"%[d.credits,d.rep,range(8).filter(func(i): return d.best.has(str(i))).size(),"CHAMPION" if range(8).all(func(i): return d.best.has(str(i))) else ""],55,514,17,AQUA)
+	text("%d DZD     /     %d REP     /     %d of 8    %s"%[d.credits,d.rep,range(8).filter(func(i): return d.best.has(str(i))).size(),"CHAMPION" if range(8).all(func(i): return d.best.has(str(i))) else ""],55,514,17,AQUA)
 	btn(tr2("Personal ghost","شبح أفضل وقت")+"    /    "+("ON" if d.ghost.enabled else "OFF"),55,632,235,toggle_ghost,d.ghost.enabled,39)
-	if d.race<0: btn(tr2("Lake Cup","كأس السد")+"    %d/4"%cup_count(),300,632,235,lake_page,true,39)
-	text(detail if detail else "W S   Drive     A D   Steer     SPACE   Handbrake\nI   Engine     B   Flash     V   Wipers     H   Horn\nQ F   Gears     SHIFT   Boost     G   Garage",55,550,15,WHITE,478)
+	if d.race<0 and d.job<0: btn(tr2("Lake Cup","كأس السد")+"    %d/4"%cup_count(),300,632,235,lake_page,true,39)
+	if d.race<0:
+		btn(tr2("Clock & sky","الوقت والطقس"),55,556,235,show_menu.bind("time"))
+		btn(tr2("Phone","التليفون"),300,556,235,show_menu.bind("phone"))
+	if detail: text(detail,55,601,13,GOLD,475)
 
 func cup_count():
 	return range(8,12).filter(func(i): return d.best.has(str(i))).size()
@@ -173,7 +248,7 @@ func listen(k):
 	show_menu("keys")
 
 func bind_key(code):
-	if code not in [KEY_ESCAPE,KEY_T]:
+	if code not in [KEY_ESCAPE,KEY_T,KEY_X,KEY_Y,KEY_TAB]:
 		if code in bindings.values(): bindings[bindings.find_key(code)]=bindings[listening]
 		bindings[listening]=code
 		cfg.set_value("controls","keys",bindings)
@@ -196,60 +271,108 @@ func abort():
 	close()
 
 func apply(i):
-	get_viewport().scaling_3d_scale=[.67,.9,1.][i]
-	get_viewport().msaa_3d=[0,1,2][i]
-	m.art.sun.shadow_enabled=i!=0
-	m.art.sun.directional_shadow_max_distance=[35,85,155][i]
-	m.art.radius=[325,560,920][i]
-	Engine.max_fps=[60,60,0][i]
-	if cfg.has_section_key("video","scale") and pending<0 and not "--safe" in OS.get_cmdline_user_args():
-		get_viewport().scaling_3d_scale=cfg.get_value("video","scale")
-		Engine.max_fps=cfg.get_value("video","cap",60)
-		m.art.sun.shadow_enabled=cfg.get_value("video","shadow",quality!=0)
+	var settings=[[.77,30,false,0,325],[.95,60,true,1,560],[1.,0,true,2,920],custom][i]
+	get_viewport().scaling_3d_scale=settings[0]
+	get_viewport().msaa_3d=settings[3]
+	m.art.sun.shadow_enabled=settings[2]
+	m.art.sun.directional_shadow_max_distance=155 if i==2 else 85
+	m.art.radius=settings[4]
+	Engine.max_fps=settings[1]
+
+func default_video():
+	custom=[.9,60,true,1,560]
+	select_preset(0)
 
 func select_preset(i):
 	pending=i
 	timeout=15
 	apply(i)
 	show_menu("graphics")
+	choices[i+1].grab_focus()
 
 func override_setting(k):
-	if pending<0: pending=quality
-	timeout=15
+	var v=get_viewport()
+	custom=[v.scaling_3d_scale,Engine.max_fps,m.art.sun.shadow_enabled,v.msaa_3d,m.art.radius]
+	var caps=[20,25,30,35,40,45,60,75,90,120,144,165,240,0]
 	match k:
-		"scale": get_viewport().scaling_3d_scale=wrapf(get_viewport().scaling_3d_scale+.1,.5,1.05)
-		"cap": Engine.max_fps={0:30,30:60,60:120,120:0}[Engine.max_fps]
-		"shadow": m.art.sun.shadow_enabled=not m.art.sun.shadow_enabled
-	show_menu("graphics")
+		"scale": custom[0]=.5 if custom[0]>=.995 else minf(1.0,custom[0]+.05)
+		"cap": custom[1]=caps[(caps.find(custom[1])+1)%caps.size()]
+		"shadow": custom[2]=not custom[2]
+		"aa": custom[3]=(custom[3]+1)%3
+	select_preset(3)
+	choices[5+["scale","cap","shadow","aa"].find(k)].grab_focus()
+
+func resolution():
+	var sizes=[Vector2i(1280,720),Vector2i(1600,900),Vector2i(1920,1080)]
+	var window=get_window()
+	var idx=sizes.find(window.size)
+	if window.mode!=Window.MODE_WINDOWED:
+		window.mode=Window.MODE_WINDOWED
+		window.size=sizes[0]
+	elif idx==2:
+		window.mode=Window.MODE_FULLSCREEN
+	else: window.size=sizes[idx+1]
+	tried=true
+	select_preset(quality if pending<0 else pending)
 
 func graphics():
-	text(tr2("Live preview    /    GL Compatibility","معاينة مباشرة"),55,184,16,AQUA)
-	for i in 3: btn(presets[i],55,226+i*57,480,select_preset.bind(i),i==(pending if pending>=0 else quality),49)
-	btn("Scale   %d%%"%roundi(get_viewport().scaling_3d_scale*100),55,418,150,override_setting.bind("scale"))
-	btn("FPS   %s"%str(Engine.max_fps if Engine.max_fps else "∞"),215,418,150,override_setting.bind("cap"))
-	btn("Shadows   "+str(m.art.sun.shadow_enabled),375,418,160,override_setting.bind("shadow"))
-	text(tr2("Changes revert in 15 seconds unless confirmed.","التغييرات تلغى بعد 15 ثانية بلا تأكيد"),55,488,16,WHITE,480)
-	rollback=btn(tr2("Confirm and drive","تأكيد"),55,558,480,confirm,true,53)
-	btn(tr2("Cancel","إلغاء"),55,625,480,close)
+	var selected=quality if pending<0 else pending
+	for i in 4:
+		btn(presets[i],55+(i%2)*245,179+(i/2)*51,235,select_preset.bind(i),selected==i,46)
+	text(["720p   •   LOW","BALANCED","HIGH","CUSTOM"][selected]+"    /    GL Compatibility",55,285,14,AQUA,475)
+	btn("Scale   %d%%"%roundi(get_viewport().scaling_3d_scale*100),55,321,235,override_setting.bind("scale"))
+	btn("FPS   %s"%str(Engine.max_fps if Engine.max_fps else "∞"),300,321,235,override_setting.bind("cap"))
+	btn("Shadows   "+str(m.art.sun.shadow_enabled),55,371,235,override_setting.bind("shadow"))
+	btn(["MSAA   OFF","MSAA   2×","MSAA   4×"][get_viewport().msaa_3d],300,371,235,override_setting.bind("aa"))
+	btn("%d × %d"%[get_window().size.x,get_window().size.y],55,421,235,resolution)
+	btn("FPS    /    HUD",300,421,235,show_menu.bind("fps"))
+	text("نخليو هاد الإعدادات؟" if pending>=0 else tr2("Live preview","معاينة مباشرة"),55,482,17,GOLD,478)
+	rollback=btn("طبّق",55,538,480,confirm,true,54)
+	btn("رجّع كيما كان",55,611,235,default_video)
+	btn(tr2("Cancel","رجوع"),300,611,235,close)
 
 func confirm():
 	if pending>=0: quality=pending
 	pending=-1
-	cfg.set_value("video","preset",quality)
-	cfg.set_value("video","scale",get_viewport().scaling_3d_scale)
-	cfg.set_value("video","shadow",m.art.sun.shadow_enabled)
-	cfg.set_value("video","cap",Engine.max_fps)
-	cfg.save(config_path)
+	accepted=custom.duplicate()
+	if not safe:
+		cfg.set_value("video","preset",quality)
+		cfg.set_value("video","custom",accepted)
+		if tried:
+			cfg.set_value("video","resolution",get_window().size)
+			cfg.set_value("video","mode",get_window().mode)
+		cfg.save(config_path)
 	close()
 
 func _process(dt):
 	if pending>=0:
 		timeout-=dt
-		rollback.text=tr2("Confirm","تأكيد")+"    /    "+str(ceili(timeout))
+		rollback.text="طبّق    /    "+str(ceili(timeout))
 		if timeout<=0: close()
 
 func _input(event):
-	if not m or m.menu!="map": return
+	if not m: return
+	if m.menu=="graphics" and ((event is InputEventKey and event.pressed and event.keycode in [KEY_LEFT,KEY_RIGHT]) or (event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT])):
+		var inc=event.keycode==KEY_LEFT if event is InputEventKey else event.button_index==JOY_BUTTON_DPAD_LEFT
+		select_preset(wrapi((quality if pending<0 else pending)+(1 if inc else -1),0,4))
+		get_viewport().set_input_as_handled()
+	if m.menu=="time":
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode>=KEY_0 and event.keycode<=KEY_9:
+			time_buffer+=str(event.keycode-KEY_0)
+			if time_buffer.length()==4:
+				var mins=int(time_buffer.substr(2))
+				var hours=int(time_buffer.substr(0,2))
+				if mins<60 and hours<24: d.clock=float(hours*60+mins)
+				time_buffer=""
+			show_menu("time")
+		if event is InputEventMouseButton:
+			adjusting=event.pressed and Rect2(585,150,655,330).has_point(event.position)
+		if adjusting and (event is InputEventMouseMotion or event is InputEventMouseButton):
+			var a=event.position-Vector2(908,470)
+			d.clock=clampf(atan2(maxf(.01,-a.y),-a.x)/PI*1440,0,1439)
+			show_menu("time")
+		return
+	if m.menu!="map": return
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		if not Rect2(581,113,658,473).has_point(event.position): return
 		var closest=30
@@ -278,7 +401,7 @@ func map_page():
 		var y=229+(i-8)*60 if lake else 229+i*41
 		btn("%02d    "%(i+1)+caption+record,55,y,480,navigate.bind(start),start==d.target,53 if lake else 37)
 	if lake:
-		text(tr2("Finish all four for a one-time 3,500 CR bonus.","كمّل الأربعة واربح 3500 نقطة مرة واحدة"),55,476,16,GOLD,475)
+		text(tr2("Finish all four for a one-time 3,500 DZD bonus.","كمّل الأربعة واربح 3500 نقطة مرة واحدة"),55,476,16,GOLD,475)
 		text(tr2("Event 10   /   Race your fastest clean run","السباق 10   /   نافس أحسن وقت سجلته بلا استرجاع"),55,508,15,AQUA,475)
 	btn(tr2("Home","الدار"),55,563,150,navigate.bind(0))
 	btn(tr2("Viewpoints","المناظر"),215,563,150,view_target)
@@ -299,7 +422,7 @@ func magnify(v):
 	queue_redraw()
 
 func navigate(id):
-	if d.race<0:
+	if d.race<0 and d.job<0:
 		d.target=id
 		d.locate()
 		d.result=""
@@ -327,6 +450,8 @@ func map_line(a,b,color):
 
 func _draw():
 	if m==null: return
+	if m.menu=="time": sky_arc()
+	if m.menu=="region": postcard()
 	if m.menu=="country":
 		draw_rect(Rect2(580,112,660,583),DARK)
 		for c in m.atlas.locations:
@@ -351,7 +476,7 @@ func _draw():
 	draw_string(font,Vector2(605,668),"●  You      ◎  View     /     GPS    %.0f m"%d.distance,0,-1,16,AQUA)
 
 func open_garage():
-	if d.race<0 and (d.p.length()<14 or m.atlas.nearest_service(d)>=0) and abs(d.speed)<1.39:
+	if d.race<0 and d.job<0 and (d.p.length()<14 or m.atlas.nearest_service(d)>=0) and abs(d.speed)<1.39:
 		chosen=m.catalog.index(d.car)
 		detail=""
 		show_menu("garage")
@@ -360,7 +485,7 @@ func open_garage():
 		show_menu("pause")
 
 func cycle(n):
-	chosen=wrapi(chosen+n,0,50)
+	chosen=wrapi(chosen+n,0,50 if m.catalog.owned.has("DZ_CARS") else 10)
 	detail=""
 	show_menu("garage")
 
@@ -369,19 +494,22 @@ func garage():
 	var ok=m.catalog.available(chosen,d)
 	text(row.id+"    /    "+row.name,55,190,22,AQUA)
 	text(row.description,55,233,16,WHITE,474)
-	text(m.catalog.conditions[chosen] if chosen<10 else "DZ_CARS    •    40 cars    /    $0.50 USD",55,307,16,GOLD,480)
+	text(m.catalog.conditions[chosen] if chosen<10 else "سيارات جديدة — قريبًا",55,307,16,GOLD,480)
 	btn("‹",55,354,69,cycle.bind(-1))
 	btn(tr2("Drive","سوق") if ok else tr2("Locked","مغلقة"),134,354,322,select_car,ok)
 	btn("›",466,354,69,cycle.bind(1))
 	var lvl=d.tune.get(row.id,0)
-	text("%s    /    %d km/h    /    %.2f m/s²    /    %d CR"%[row.drive,(row.top+lvl*2)*3.6,row.power+lvl*.5,d.credits],55,409,16)
-	btn("Stage %d   →   %s"%[lvl,"+7 km/h   •   500 CR" if lvl<3 else "MAX"],55,450,309,upgrade)
+	text("%s    /    %d km/h    /    %.2f m/s²    /    %d DZD"%[row.drive,(row.top+lvl*2)*3.6,row.power+lvl*.5,d.credits],55,409,16)
+	btn("Stage %d   →   %s"%[lvl,"+7 km/h   •   500 DZD" if lvl<3 else "MAX"],55,450,309,review_upgrade)
 	btn(tr2("Paint","اللون"),375,450,160,paint)
 	btn("Plate    %02d"%d.plate,55,504,150,change_plate)
-	btn("+ 1 h",215,504,150,wait_hour)
-	btn(m.forecasts[d.weather],375,504,160,forecast)
-	text(detail if detail else "Zman 72   /   Blue door, olives and water tower by the gravel track.    %d/3"%d.repairs.size(),55,573,16,GOLD,478)
-	btn(tr2("Back","رجوع"),55,635,480,close)
+	btn("متجر دروب DZ",215,504,150,show_menu.bind("packs"))
+	btn(tr2("Market","السوق"),375,504,160,open_market)
+	btn("تصليح    %d DZD"%d.repair_cost(),55,557,235,fix)
+	btn(["Road","Gravel","Snow"][d.tyres.get(row.id,0)],300,557,235,tire)
+	text(detail if detail else "نصلّحلك غير اللازم ولا نديرولها مراجعة كاملة؟",55,602,14,GOLD,478)
+	btn(tr2("Back","رجوع"),55,641,235,close,false,36)
+	btn(tr2("Clock & sky","الوقت والطقس"),300,641,235,show_menu.bind("time"),false,36)
 
 func select_car():
 	if not m.catalog.available(chosen,d): return
@@ -390,6 +518,25 @@ func select_car():
 	m.rebuild()
 	d.save_game()
 	close()
+
+func review_upgrade():
+	var row=m.catalog.cars[chosen]
+	var level=d.tune.get(row.id,0)
+	if level>=3 or not m.catalog.available(chosen,d) or d.credits<500:
+		detail=tr2("Check balance, ownership or stage.","شوف الرصيد والمرحلة والسيارة")
+		show_menu("garage")
+		return
+	show_menu("tune")
+
+func tune_preview():
+	var row=m.catalog.cars[chosen]
+	var level=d.tune.get(row.id,0)
+	var speed=(row.top+2*level)*3.6
+	text(row.name+"    /    Stage %d"%[level+1],55,193,22,AQUA,475)
+	text("%.1f  →  %.1f km/h     •     +0.5 m/s²"%[speed,speed+7.2],55,268,18,WHITE,475)
+	text("%d  −  500  =  %d DZD"%[d.credits,d.credits-500],55,341,19,GOLD,475)
+	btn(tr2("Confirm","نأكّد"),55,449,230,upgrade,true)
+	btn(tr2("Cancel","نرجع"),300,449,235,show_menu.bind("garage"))
 
 func upgrade():
 	var key=m.catalog.cars[chosen].id
@@ -420,12 +567,10 @@ func wait_hour():
 	show_menu("garage")
 
 func packs():
-	text("TEST ONLY    /    No transactions",55,195,18,AQUA)
-	text("DZ_MAP_FULL     •     USD $0.50\nخريطة الجزائر كاملة\n68 additional wilayas • in development",55,254)
-	btn("Coverage    /    69",55,368,480,show_menu.bind("country"))
-	text("DZ_CARS    •    USD $0.50\nباك السيارات الجزائرية\n40 additional cars • prototype models",55,437)
-	text("Independent one-time packs   /   $1.00 total",55,563,16,GOLD)
-	btn("Back",55,624,480,show_menu.bind("pause"))
+	btn("ولايات جديدة — قريبًا",55,200,480,show_menu.bind("region"),true,62)
+	btn("سيارات جديدة — قريبًا",55,278,480,open_models,false,62)
+	text("الشراء مازال ما تفتحش. تقدر تشوف واش راه جاي وترجع تلعب.",55,386,18,GOLD,470)
+	btn("رجوع للڨاراج",55,605,480,store_back)
 
 func country():
 	for i in 12:
@@ -443,3 +588,275 @@ func country():
 func advance(n):
 	page=wrapi(page+n,0,6)
 	show_menu("country")
+
+func home():
+	text("BOUIRA   •   10    /    "+version+"     —     من الحومة للقمّة",55,166,16,AQUA,475)
+	btn(tr2("Free drive","نخرج ندور"),55,214,480,start_drive,true,54)
+	btn(tr2("Work","نحوس على خدمة"),55,279,480,show_menu.bind("jobs"),false,51)
+	btn(tr2("Mountain trip","نوجد لتيكجدة"),55,341,480,mountain,false,51)
+	btn(tr2("Garage","الڨاراج"),55,409,235,open_garage)
+	btn(tr2("Career","من الحومة للقمّة"),300,409,235,show_menu.bind("map"))
+	btn(tr2("Graphics","الغرافيك"),55,463,235,show_menu.bind("graphics"))
+	btn(tr2("Time & weather","الوقت والطقس"),300,463,235,show_menu.bind("time"))
+	btn("متجر دروب DZ",55,517,235,show_menu.bind("packs"))
+	btn(tr2("Continue","كمّل من وين حبست"),300,517,235,close)
+	text("%s    /    %d DZD    •    %d / 12"%[m.catalog.cars[m.catalog.index(d.car)].name,d.credits,d.best.size()],55,584,16,GOLD,475)
+	text("W A S D   •   [ I ]  الموتور     /    [ TAB ]  التليفون",55,633,15,WHITE,475)
+
+func start_drive():
+	if not d.engine and d.crank==0: d.ignition()
+	close()
+
+func mountain():
+	navigate(18)
+	start_drive()
+
+func phone():
+	if d.job<0:
+		btn(tr2("Work","نحوس على خدمة"),55,188,480,show_menu.bind("jobs"),true)
+		btn(tr2("Map","وين نروحو؟"),55,244,235,show_menu.bind("map"))
+		btn(tr2("Garage","الڨاراج"),300,244,235,open_garage)
+	else:
+		btn(tr2("Abandon","نحبس الخدمة"),55,188,480,cancel_work)
+		btn(tr2("Switch route","نبدّل الطريق"),55,244,480,switch_route)
+	btn(tr2("Time and weather","الوقت والطقس"),55,300,235,show_menu.bind("time"))
+	btn("متجر دروب DZ",300,300,235,show_menu.bind("packs"))
+	btn(tr2("Camera","تصويرة"),55,356,235,m.photo_mode)
+	btn(tr2("Save slots","الحفظ"),300,356,235,show_menu.bind("profiles"))
+	btn(tr2("Repair","تصليح")+"   •   %d DZD"%d.repair_cost(),55,413,235,fix)
+	btn(tr2("Market","سوق السيارات"),300,413,235,open_market)
+	text(detail if detail else "%d DZD    /    %d REP    /    %d خدمات"%[d.credits,d.rep,d.jobs_done],55,485,16,GOLD,475)
+	btn(tr2("Return","نرجع نسوق"),55,615,480,close)
+
+func cancel_work():
+	d.cancel_job()
+	close()
+
+func switch_route():
+	d.smooth=not d.smooth
+	d.locate()
+	close()
+
+func work():
+	for j in 4:
+		btn(tr2(["Hot bread","Taxi","Freight","Farm produce"][j],d.JOBS[j])+"    /    ≤ %d DZD"%d.FARES[j],55,183+j*60,480,accept_job.bind(j),j==0,50)
+	btn(tr2("Long and smooth","طويل ومليح") if d.smooth else tr2("Short and bumpy","قصير بالحفر"),55,434,480,change_route)
+	text(detail if detail else "حبّس تحت العلامة واضغط  E  باش تهزّ الطلب وتوصّلو.\nY   بدّل الطريق     •     X   حبّس الخدمة",55,509,16,AQUA,472)
+	btn(tr2("Back","رجوع"),55,616,480,show_menu.bind(back_to))
+
+func change_route():
+	d.smooth=not d.smooth
+	show_menu("jobs")
+
+func accept_job(id):
+	if d.take_job(id): start_drive()
+	else:
+		detail=tr2("Bring a pickup or van.","لازم شاحنة ولا فورڨون")
+		show_menu("jobs")
+
+func profiles():
+	btn("‹",55,197,80,choose_slot.bind(-1))
+	btn("SLOT    %02d"%manual_slot,147,197,298,choose_slot.bind(1),true)
+	btn("›",455,197,80,choose_slot.bind(1))
+	btn(tr2("Save","نسجّل"),55,263,235,manual.bind(true))
+	btn(tr2("Load","نحمّل"),300,263,235,manual.bind(false))
+	btn(tr2("Cosmetic damage","ضرر شكلي فقط")+"    "+str(d.cosmetic),55,330,480,damage_mode)
+	text(detail,55,402,16,GOLD,475)
+	btn(tr2("Back","رجوع"),55,610,480,show_menu.bind("phone"))
+
+func damage_mode():
+	d.cosmetic=not d.cosmetic
+	show_menu("profiles")
+
+func choose_slot(n):
+	manual_slot=1+wrapi(manual_slot-1+n,0,3)
+	detail=""
+	show_menu("profiles")
+
+func manual(write):
+	var path="user://manual012-%d.save"%manual_slot
+	if d.job>=0: detail=tr2("Finish your job first","كمّل الخدمة قبل")
+	elif write: detail="OK" if d.save_game(path) else "Save error"
+	elif d.restore(path):
+		d.engine=false
+		d.crank=0
+		d.speed=0.0
+		d.result=""
+		d.last_result=false
+		m.rebuild()
+		close()
+		return
+	else: detail=tr2("Empty slot","الخانة فارغة")
+	show_menu("profiles")
+
+func fix():
+	detail="OK" if d.repair() else tr2("Stop at home or the workshop and check your balance.","حبّس فالدار ولا فالورشة وشوف واش عندك")
+	show_menu(m.menu)
+
+func tire():
+	var key=m.catalog.cars[chosen].id
+	if m.catalog.available(chosen,d): d.tyres[key]=(d.tyres.get(key,0)+1)%3
+	show_menu("garage")
+
+func open_market():
+	if d.job>=0 or d.p.length()>14 or absf(d.speed)>1.39:
+		detail="ارجع للدار باش تشري"
+		show_menu("phone")
+		return
+	chosen=3
+	show_menu("market")
+
+func market():
+	var row=m.catalog.cars[chosen]
+	var price=1500+420*chosen
+	text(row.name+"     /     "+row.drive,55,190,22,AQUA,475)
+	text("%d DZD     •     %d km/h    •    %.2f m/s²"%[price,row.top*3.6,row.power],55,252,18,GOLD,475)
+	btn("‹",55,337,85,slide_market.bind(-1))
+	btn("›",450,337,85,slide_market.bind(1))
+	if m.catalog.available(chosen,d):
+		btn(tr2("Drive","نسوق"),150,337,290,select_car)
+	elif d.credits>=price: btn(tr2("Buy","نشري"),150,337,290,show_menu.bind("confirm"),true)
+	else: text(tr2("Insufficient DZD","الدراهم ما تكفيش"),150,338,17,GOLD,275)
+	text("DZD    %d"%d.credits,55,412,18,WHITE,470)
+	btn(tr2("Return","رجوع للڨاراج"),55,606,480,open_garage)
+
+func slide_market(n):
+	chosen=wrapi(chosen+n,3,10)
+	if chosen==5: chosen+=n
+	show_menu("market")
+
+func purchase():
+	text(m.catalog.cars[chosen].name+"   /   %d DZD"%(1500+420*chosen),55,240,22,GOLD,475)
+	btn(tr2("Confirm","نأكّد"),55,334,235,buy_car,true)
+	btn(tr2("Cancel","نرجع"),300,334,235,show_menu.bind("market"))
+
+func buy_car():
+	var price=1500+420*chosen
+	if chosen in [3,4,6,7,8,9] and d.credits>=price and not m.catalog.available(chosen,d):
+		d.credits-=price
+		d.owned_cars.append(m.catalog.cars[chosen].id)
+		d.save_game()
+	show_menu("market")
+
+func store_back():
+	if d.p.length()<14 and absf(d.speed)<1.39 and d.job<0 and d.race<0: open_garage()
+	else: close()
+
+func open_models():
+	chosen=10
+	show_menu("model")
+
+func store_detail(model):
+	var names=["الجزائر","وهران","بجاية","قسنطينة","تيزي وزو","سطيف","تمنراست"]
+	var row=m.catalog.cars[chosen]
+	text("سيارات جديدة — قريبًا" if model else "ولايات جديدة — قريبًا",55,175,17,AQUA,475)
+	btn("‹",55,224,69,store_cycle.bind(-1))
+	btn(row.name if model else names[region],135,224,320,store_cycle.bind(1),true)
+	btn("›",465,224,70,store_cycle.bind(1))
+	if model:
+		btn("Rotate   /   %s    /    %.2f m    •    %d km/h"%[row.drive,row.wheelbase,row.top*3.6],55,284,480,rotate_model)
+	else: text("رسم تصوّري    /    CONCEPT ART",55,293,16,WHITE,475)
+	text("طرق الدفع",55,350,18,GOLD,475)
+	for i in 3:
+		text(["PayPal — قريبًا","RedotPay — قريبًا","العملات الرقمية (Cryptocurrency) — قريبًا"][i],55,396+i*40,16,WHITE,475)
+	text("الشراء مازال ما تفتحش. تقدر تشوف واش راه جاي وترجع تلعب.",55,528,15,AQUA,473)
+	btn("رجوع للڨاراج",55,620,235,store_back)
+	btn("رجوع",300,620,235,show_menu.bind("packs"))
+
+func store_cycle(n):
+	if m.menu=="region": region=wrapi(region+n,0,7)
+	else: chosen=wrapi(chosen+n,10,50)
+	show_menu(m.menu)
+
+func rotate_model():
+	model_angle+=PI/4
+
+func postcard():
+	var rand=RandomNumberGenerator.new()
+	rand.seed=111+region
+	for i in 100: draw_rect(Rect2(601,144+i*4,600,5),Color("356885").lerp(Color("ffb769"),i*.013))
+	draw_circle(Vector2(1022,309),73,GOLD)
+	for layer in 4:
+		var points=PackedVector2Array([Vector2(601,574)])
+		for j in 101:
+			var x=601+j*6
+			var y=350+layer*48+sin(j*.115+region*4+layer)*42
+			points.append(Vector2(x,y))
+			if region<3 and layer==2:
+				var top=y-rand.randf_range(15,102)
+				draw_rect(Rect2(x-1,top,8,574-top),Color("244256"))
+		points.append(Vector2(1201,574))
+		draw_colored_polygon(points,(Color("d88543") if region==6 else Color("437888")).darkened(layer*.2))
+	if region<3:
+		draw_rect(Rect2(601,495,600,79),Color("166a80"))
+		for j in 40: draw_line(Vector2(rand.randf_range(900,1000),496+j*2),Vector2(rand.randf_range(1000,1100),496+j*2),Color("fec37288"),1.3)
+	if region==3:
+		draw_rect(Rect2(601,399,600,9),DARK)
+		for x in [801,1001]:
+			draw_rect(Rect2(x,280,8,294),DARK)
+			for j in range(-4,5): draw_line(Vector2(x+4,286),Vector2(x+4+j*23,399),DARK,2)
+
+func clock_menu():
+	text("%02d:%02d     /     "%[int(d.clock/60),int(d.clock)%60]+(time_buffer if time_buffer!="" else "HHMM"),55,177,18,AQUA,475)
+	for i in 4: btn(["06:00","12:00","19:00","00:00"][i],55+121*i,224,115,set_clock.bind([360,720,1140,0][i]))
+	btn("− 15",55,281,145,set_clock.bind(d.clock-15))
+	btn("× %d"%d.rate,208,281,164,timer_rate)
+	btn("+ 15",380,281,155,set_clock.bind(d.clock+15))
+	btn("‹",55,339,65,choose_weather.bind(-1))
+	btn("تلقائي" if d.automatic else m.forecasts[d.weather],129,339,330,choose_weather.bind(1),true)
+	btn("›",470,339,65,choose_weather.bind(1))
+	for i in 4:
+		var field=["intensity","wind","visibility","wet"][i]
+		btn(["الشدة","الريح","الرؤية","بلل الطريق"][i]+"    %d%%"%roundi(100*d.get(field)),55+245*(i%2),396+52*(i/2),235,adjust_sky.bind(field))
+	btn("Transition     %d s"%d.transition,55,512,480,adjust_sky.bind("transition"))
+	btn("طبّق",55,610,480,close,true)
+
+func set_clock(value):
+	d.clock=fposmod(value,1440)
+	time_buffer=""
+	show_menu("time")
+
+func timer_rate():
+	var steps=[0.,1.,2.,5.,10.,20.]
+	d.rate=steps[(steps.find(d.rate)+1)%steps.size()]
+	show_menu("time")
+
+func choose_weather(n):
+	var i=wrapi((-1 if d.automatic else d.weather)+n,-1,9)
+	d.automatic=i<0
+	if i>=0: d.weather=i
+	show_menu("time")
+
+func adjust_sky(field):
+	if field=="transition": d.transition=fmod(d.transition+5,65)
+	else: d.set(field,roundf(fmod(d.get(field)+.1,1.1)*10)/10)
+	show_menu("time")
+
+func sky_arc():
+	var origin=Vector2(908,470)
+	draw_arc(origin,275,PI,TAU,90,WHITE,3,true)
+	for i in 25:
+		var dir=Vector2.LEFT.rotated(i*PI/24)
+		draw_line(origin+dir*263,origin+dir*(241 if i%6==0 else 255),AQUA,3,true)
+	draw_circle(origin+Vector2.LEFT.rotated(PI*d.clock/1440)*275,18,GOLD)
+	draw_string(font,Vector2(608,535),"%02d:%02d"%[int(d.clock/60),int(d.clock)%60],HORIZONTAL_ALIGNMENT_CENTER,600,48,WHITE)
+
+func counters():
+	btn("ورّي الـFPS من الفوق    /    "+str(fps_on),55,190,480,change_counter.bind(0),fps_on)
+	btn(["Left","Center","Right"][fps_position],55,248,480,change_counter.bind(1))
+	btn("Aa    %d"%fps_size,55,306,480,change_counter.bind(2))
+	btn("Details    /    "+str(fps_detail),55,364,480,change_counter.bind(3))
+	btn("Background    /    "+str(fps_bg),55,422,480,change_counter.bind(4))
+	btn("رجوع",55,606,480,show_menu.bind("graphics"))
+
+func change_counter(i):
+	match i:
+		0: fps_on=not fps_on
+		1: fps_position=(fps_position+1)%3
+		2: fps_size=12 if fps_size>=20 else fps_size+1
+		3: fps_detail=not fps_detail
+		4: fps_bg=not fps_bg
+	for key in ["fps","position","size","expanded","back"]:
+		cfg.set_value("ui",key,{"fps":fps_on,"position":fps_position,"size":fps_size,"expanded":fps_detail,"back":fps_bg}[key])
+	cfg.save(config_path)
+	show_menu("fps")

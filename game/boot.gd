@@ -17,7 +17,7 @@ func _ready():
 	bg.size=Vector2(1280,720)
 	add_child(bg)
 	var title=Label.new()
-	title.text="DROUB    /    DZ"
+	title.text="DROUB   /   DZ   "+ProjectSettings.get_setting("application/config/version")
 	title.position=Vector2(390,248)
 	title.add_theme_font_size_override("font_size",54)
 	title.add_theme_color_override("font_color",Color("ffbc5a"))

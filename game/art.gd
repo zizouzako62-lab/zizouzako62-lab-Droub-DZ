@@ -152,6 +152,7 @@ func setup(d,atlas):
 	workshop()
 	districts(d)
 	lake_route(d)
+	market_street()
 	flush()
 
 func mountains():
@@ -190,7 +191,7 @@ func road(a,b,r,d):
 		var mid = world(q)
 		var slope = atan2(height(q.y+dir.y*10)-height(q.y-dir.y*10),20)
 		var span = length/count/cos(slope)
-		var gravel = r[0] in [12,13,14]
+		var gravel = r[0] in [12,13,14] or r==[48,49]
 		if mid.y>.1 and not causeway:
 			block(mid-Vector3.UP*50.3,Vector3(40,100,span+1.5),"816844",angle,slope)
 		block(mid-Vector3.UP*0.17,Vector3(22,.27,span+1.0),"a98964",angle,slope)
@@ -208,7 +209,7 @@ func road(a,b,r,d):
 			block(base-right*1.95+Vector3.UP*7.13,Vector3(.92,.12,.35),light_mat,angle)
 		for side in [-1,1]:
 			var pos = mid+right*side*19
-			if q.distance_to(a)<26 or q.distance_to(b)<26: continue
+			if absf(q.y+155)<27 or q.distance_to(a)<26 or q.distance_to(b)<26: continue
 			if q.x==0 and (q.y> -60 or abs(q.y+1200)<65 or abs(q.y+640)<64): continue
 			if q.y>=-1510 and not gravel and rng.randf()<0.79:
 				building(pos,angle+side*PI/2)
@@ -308,7 +309,7 @@ func lighting(d,dt):
 	var h = sin((d.clock/60.0-6.45)*PI/12)
 	if d.clock<720: h=sin((d.clock/60.0-5.75)*PI/12)
 	var day = smoothstep(-.13,.15,h)
-	var cloud = [0,.45,.64,.78,.88,.61,.35][d.weather]
+	var cloud = [0,.45,.64,.78,.88,.61,.35,.76,.94][d.weather]*d.intensity
 	var dir = Vector3(.36,h,-.94).normalized()
 	sky_shader.set_shader_parameter("day",day)
 	sky_shader.set_shader_parameter("sun",dir)
@@ -316,13 +317,14 @@ func lighting(d,dt):
 	sun.look_at(-dir,Vector3.UP)
 	sun.light_color = Color("ffb478").lerp(Color("fff6e5"),clampf(h*1.8,0,1))
 	sun.light_energy = day*(1-cloud)*2.1
-	env.fog_density = .00036+(.005 if d.weather==5 else .00064*cloud)
+	env.fog_density = .00036+.009*(1-d.visibility)+(.005 if d.weather==5 else .00064*cloud)
 	env.fog_light_color = Color("273352").lerp(Color("ffd3ac").lerp(Color("b4cad8"),maxf(h,cloud)),day)
 	env.ambient_light_energy = .32+day*.74
 	env.ambient_light_color = Color("879fcd").lerp(Color("f7e3d1"),day)
 	light_mat.emission_energy_multiplier = 3.5-day*3
 	asphalt.roughness = .86-.68*d.wet
 	asphalt.albedo_color = Color("484851").lerp(Color("242836"),d.wet)
+	if d.weather==7: asphalt.albedo_color=asphalt.albedo_color.lerp(Color("d1dce3"),.62*d.intensity)
 
 # Cross sections define the hood, shoulders, belt line and roof.
 func shell(root,sections,m):
@@ -570,3 +572,46 @@ func lake_route(d):
 			label(self,pair[1],at+basis*Vector3(0,6.4,side*.22),.66,facing if side==1 else facing+PI)
 		block(at+Vector3.UP*6.4,Vector3(19,1.8,.38),teal,facing)
 		block(at+Vector3.UP*5.5,Vector3(19,.11,.42),lamp,facing)
+
+func market_street():
+	# Bakery, striped awning, bread rack and family entrance.
+	block(Vector3(15,3.7,-155),Vector3(10,7.4,16),"d6b984")
+	block(Vector3(9.91,2,-155),Vector3(.18,3.5,12),"24414a")
+	for z in [-160,-157,-154,-151]:
+		block(Vector3(9.72,1.8,z),Vector3(.12,3,2.5),mat("f3be73",0,.4,.6))
+	for i in 22:
+		block(Vector3(9,3.9,-161+i*.56),Vector3(2.4,.2,.56),"aa442b" if i%2==0 else "fff3cb",0,0)
+	block(Vector3(9.87,5,-155),Vector3(.22,1.8,13),"a4412d")
+	label(self,"مخبزة الحومة     /     PAIN",Vector3(9.72,5,-155),.79,-PI/2)
+	block(Vector3(8.9,.54,-151),Vector3(.95,1.08,2),"835339")
+	for i in 8: block(Vector3(8.8,1.18,-151.82+i*.23),Vector3(.77,.16,.18),"edac54",0,0,1)
+	block(Vector3(-223,3,-265),Vector3(8,6,13),"cbb79a")
+	block(Vector3(-218.9,1.3,-265),Vector3(.2,2.6,2.4),"17666c")
+	label(self,"دار العائلة",Vector3(-218.7,3.5,-265),.68,PI/2)
+	for x in [-200,-160,-120,-80,-40]:
+		block(Vector3(x,.038,-265),Vector3(1.25,.12,14),"e5b23f")
+		for k in range(-6,7,2): block(Vector3(x,.108,-265+k),Vector3(.96,.024,1),"363b3f")
+	for i in range(-2,3):
+		var center=Vector3(-105+i*1.5,0,-210-i*3)
+		block(center+Vector3.UP*1.4,Vector3(3,.27,3.7),"e65b34" if i%2==0 else "ffe8bf",-.48)
+		block(center+Vector3.UP*2.9,Vector3(3.4,.23,4.1),"276c59",-.48)
+		for side in [-1,1]: block(center+Vector3(0,1.4,side*1.4),Vector3(.11,3,.11),"704635")
+	signpost(Vector3(-97,3,-205),1.09,"السوق   •   الطريق مسدود")
+	signpost(Vector3(-113,3,-215),1.09+PI,"السوق   •   الطريق مسدود")
+	signpost(Vector3(-16,2.6,-272),PI/2,"مهلًا   /   25")
+	for at in [Vector3(8.45,0,-148),Vector3(-9.6,0,-38),Vector3(-8.5,0,-365)]:
+		block(at+Vector3.UP*1.16,Vector3(.51,.78,.4),"efe0c4" if at.x>0 else "356b72",0,0,1)
+		block(at+Vector3.UP*1.74,Vector3(.34,.39,.35),"b37954",0,0,1)
+		for s in [-1,1]: block(at+Vector3(.13*s,.45,0),Vector3(.2,.89,.22),"29374c")
+		block(at+Vector3.UP*1.95,Vector3(.38,.14,.38),"ffffff",0,0,1)
+	var lamp=OmniLight3D.new()
+	lamp.position=Vector3(1.8,3.8,-2)
+	lamp.light_color=Color("ffe1ad")
+	lamp.omni_range=10
+	lamp.light_energy=1.75
+	add_child(lamp)
+	for i in 16: box(shutter,Vector3(0,-2.2+i*.29,.102),Vector3(9.5,.028,.025),"586c71")
+
+func signpost(pos,angle,words):
+	block(pos,Vector3(7,1.4,.2),"a53726",angle)
+	label(self,words,pos+Vector3(sin(angle),0,cos(angle))*.15,.55,angle)

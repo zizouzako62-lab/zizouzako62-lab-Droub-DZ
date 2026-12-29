@@ -32,13 +32,16 @@ var marker
 var cam = 0
 var menu = ""
 var photo = false
-var forecasts = ["Clear","Clouds","Drizzle","Rain","Storm","Fog","Dust"]
+var forecasts = ["صافي","شوية سحاب","رذاذ","الشتا","عاصفة","ضباب","غبار","ثلج","مغيّم"]
 var paint = ["db512b","4281a7","e9d8ab","709779"]
 var autosave = 0.0
 var frame = 0
 
 func _ready():
-	if not capture and not bench: d.restore()
+	if not capture and not bench:
+		if not d.restore():
+			d.credits=400
+			d.damage["F01"]=12.0
 	if capture:
 		d.p=Vector2(0,-18)
 		if "--pass" in OS.get_cmdline_user_args():
@@ -112,9 +115,16 @@ func photo_mode():
 	photo=not photo
 
 func prompt():
+	if d.save_error: return "Save error   /   تحقق من مساحة التخزين"
 	if d.result: return d.result+"     [ E ]"+("  [ T ] Retry" if d.last_result else "")
+	if d.wear()>=95 and not d.cosmetic: return "[ R ]   تعطّل الموتور   /   Emergency recovery"
 	if d.crank>0: return "•   •   •"
 	if not d.engine: return "[ %s ]    شعل الموتور     /     START ENGINE"%OS.get_keycode_string(ui.bindings[KEY_I])
+	if d.job>=0:
+		var todo="هزّ الطلب" if not d.onboard else "وصّل الطلب"
+		if d.job==1: todo="هزّ الراكب" if not d.onboard else "خويا، حبّسلي قدّام الحانوت إذا قدرت."
+		if d.job==0 and d.onboard and d.job_time<6: todo="الطريق راه مسدود، نبدّلك الطريق؟"
+		return todo+"    [ E ]     •    [ Y ] GPS    •    [ X ]"+("\n"+("الطريق الطويل" if d.smooth else "الطريق القصير") if d.job==0 and d.onboard else "")
 	if d.race<0 and d.p.length()<14: return "[ G ]   Garage   /   Choose your starter       [ W ]   Drive"
 	if cafe.visible and d.p.distance_to(d.nodes[1])<20: return "Café 10    /    Stop and tap B twice"
 	if d.race==5: return "DRIFT     %d / 20    •    SPACE + steer"%d.drift
@@ -127,20 +137,21 @@ func prompt():
 		for i in range(1,e.route.size()): km+=d.nodes[e.route[i-1]].distance_to(d.nodes[e.route[i]])
 		if d.site()==6 and not d.revealed: return "Locked    /    Flash twice at Café 10 after dark"
 		var extra="05:00  •  180s" if d.site()==7 else "Night" if d.site()==6 else forecasts[d.weather]
-		return "%s   /   %s    •    %d CR\n%.2f km   /   %s   /   Best   %.2f s\n[E]   ENTER     /    %d rivals     /    Open class"%[e.title,e.ar,e.cash,km/1000,extra,d.best.get(str(d.site()),0),e.ai]
+		return "%s   /   %s    •    %d DZD\n%.2f km   /   %s   /   Best   %.2f s\n[E]   ENTER     /    %d rivals     /    Open class"%[e.title,e.ar,e.cash,km/1000,extra,d.best.get(str(d.site()),0),e.ai]
 	return "[ M ]  GPS      /      [ C ]  Camera      /      [ L ]  Lights      /      [ R ]  Recover"
 
 func _input(e):
-	if photo and e is InputEventMouseButton and e.pressed:
+	if photo and menu=="" and e is InputEventMouseButton and e.pressed:
 		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			orbit_range=clampf(orbit_range+(-.5 if e.button_index==MOUSE_BUTTON_WHEEL_UP else .5),3.3,12)
-	if photo and e is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if photo and menu=="" and e is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		orbit_spin=false
 		lens+=e.relative.x*.008
 		orbit_height=clampf(orbit_height-e.relative.y*.014,.35,6.0)
 	if e is InputEventJoypadButton and e.pressed:
 		var keys={JOY_BUTTON_A:KEY_E,JOY_BUTTON_X:KEY_I,JOY_BUTTON_Y:KEY_C,JOY_BUTTON_BACK:KEY_M,JOY_BUTTON_START:KEY_ESCAPE}
 		if e.button_index in keys and menu=="": action(keys[e.button_index])
+		elif menu!="" and e.button_index in [JOY_BUTTON_START,JOY_BUTTON_B]: ui.close()
 	if e is InputEventKey and e.pressed and not e.echo:
 		if ui.listening:
 			ui.bind_key(e.keycode)
@@ -148,7 +159,11 @@ func _input(e):
 		action(ui.bindings.find_key(e.keycode) if e.keycode in ui.bindings.values() else e.keycode)
 
 func action(key):
-	if photo:
+	if menu=="home" and key in [KEY_W,KEY_I]:
+		ui.start_drive()
+		return
+	if photo and menu=="":
+		if key==KEY_T and d.race<0: ui.show_menu("time")
 		if key in [KEY_P,KEY_ESCAPE]: photo_mode()
 		if key==KEY_SPACE: orbit_spin=not orbit_spin
 		return
@@ -161,6 +176,14 @@ func action(key):
 		KEY_C: cam=(cam+1)%4
 		KEY_R: d.recover()
 		KEY_T: d.retry()
+		KEY_TAB:
+			if d.race<0: ui.show_menu("phone")
+		KEY_X:
+			if d.race>=0: d.abort()
+			else: d.cancel_job()
+		KEY_Y:
+			d.smooth=not d.smooth
+			d.locate()
 		KEY_G: ui.open_garage()
 		KEY_P: photo_mode()
 		KEY_V: wipers=(wipers+1)%3
@@ -173,10 +196,11 @@ func action(key):
 			if d.result!="":
 				d.result=""
 				d.last_result=false
+			elif d.job>=0: d.interact_job()
 			else: d.enter()
 		KEY_ESCAPE: ui.show_menu("pause")
 		KEY_M:
-			if d.race<0: ui.show_menu("map")
+			if d.race<0: ui.show_menu("map" if d.job<0 else "phone")
 
 func held(k):
 	return Input.is_key_pressed(ui.bindings.get(k,k))
@@ -188,13 +212,22 @@ func _physics_process(dt):
 	var turn=Input.get_joy_axis(0,JOY_AXIS_LEFT_X)
 	if absf(turn)<ui.deadzone: turn=0
 	turn+=int(held(KEY_D))-int(held(KEY_A))
-	if d.race<0 and int(age/240)>int((age-dt)/240):
-		d.weather=[1,2,3,1,0,5,4,0][int(age/240-1)%8]
+	if d.race<0 and d.automatic and int(age/240)>int((age-dt)/240):
+		d.weather=[1,2,3,1,0,5,4,0,8,6,0,7][int(age/240-1)%12]
+	d.traffic.clear()
+	if d.race<0:
+		for i in traffic.size():
+			if not d.night() or i<2: d.traffic.append(Vector2(-3.6,traffic_z[i]))
 	d.step(dt,clampf(gas,-1,1),clampf(turn,-1,1),held(KEY_SPACE) or Input.is_joy_button_pressed(0,JOY_BUTTON_B),held(KEY_SHIFT))
 	if d.race<0:
 		for i in traffic.size():
 			var z=traffic_z[i]
 			if z>=-389 and z< -388 and fmod(d.clock*3,24)<9: continue
+			if absf(d.p.x+3.6)<2.6 and d.p.y>z and d.p.y-z<9: continue
+			var gap=false
+			for other in traffic_z:
+				if other>z and other-z<10: gap=true
+			if gap: continue
 			traffic_z[i]=z+dt*(8+i) if z< -85 else -1450
 	autosave+=dt
 	if autosave>10 and d.race<0:
@@ -217,13 +250,15 @@ func _process(dt):
 		v.position=Vector3(-3.6,0,traffic_z[i])
 		v.rotation.y=PI
 	update_ghost()
-	if photo:
+	if photo and menu=="":
 		var orbit_turn=int(Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_LEFT))
 		if orbit_turn: orbit_spin=false
 		lens+=dt*(.42 if orbit_spin else 1.6*orbit_turn)
 		orbit_height=clampf(orbit_height+dt*3*(int(Input.is_key_pressed(KEY_UP))-int(Input.is_key_pressed(KEY_DOWN))),.35,6.0)
 	var pos=art.world(d.p,.03)
 	var forward=Vector3(d.fwd().x,0,d.fwd().y)
+	if d.near.r==[48,49]:
+		pos.y+=.105*maxf(0,1-absf(fposmod(d.p.x+20,40)-20)/.9)
 	hero.position=pos
 	hero.rotation.y=-d.yaw
 	var slope=art.height(pos.z+forward.z)-art.height(pos.z)
@@ -250,7 +285,7 @@ func _process(dt):
 		alternate.position=art.world(d.nodes[23])
 		alternate.rotation.y=-d.nodes[19].direction_to(d.nodes[23]).angle()-PI/2
 	marker.position=art.world(d.nodes[idx])
-	marker.visible=not photo and menu!="garage"
+	marker.visible=not photo and menu==""
 	alternate.visible=alternate.visible and not photo
 	if d.race>=0: marker.rotation.y=-d.nodes[d.events[d.race].route[d.gate-1]].direction_to(d.nodes[idx]).angle()-PI/2
 	else: marker.rotation.y=0
@@ -258,18 +293,20 @@ func _process(dt):
 	camera.position=pos+Vector3.UP*[2.67,1.19,.61,1.25][cam]+forward*[-6.35,1.05,2.15,.4][cam]
 	camera.position.y+=slope*[-6.35,1.05,2.15,.4][cam]
 	camera.look_at(pos+forward*14+Vector3.UP*(.59+slope*14))
-	if menu=="garage":
+	if menu in ["garage","model","home","market","tune","confirm","packs","region","jobs","graphics","time","fps"] and not photo:
 		hero.visible=false
-		if preview_id!=ui.chosen:
+		var show=ui.chosen if menu in ["garage","model","market","tune","confirm"] else catalog.index(d.car)
+		if preview_id!=show:
 			if preview: preview.queue_free()
-			preview_id=ui.chosen
-			var row=catalog.cars[ui.chosen]
+			preview_id=show
+			var row=catalog.cars[show]
 			preview=art.vehicle(paint[d.color_index],int(row.body),true,"%02d"%d.plate,row)
 		preview.visible=true
 		preview.position=pos
-		preview.rotation.y=.86
+		preview.rotation.y=ui.model_angle if menu=="model" else .86
+		if menu=="model": ui.model_angle+=dt*.14
 		preview.get_meta("beam").light_energy=0
-		camera.position=pos+Vector3(0,1.87,5.2)
+		camera.position=pos+Vector3(0,1.92,5.2)
 		camera.look_at(pos+Vector3(-2.25,.8,0))
 	elif preview: preview.visible=false
 	if photo:

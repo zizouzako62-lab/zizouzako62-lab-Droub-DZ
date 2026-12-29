@@ -1,5 +1,5 @@
 extends RefCounted
-const PRICES = {"DZ_MAP_FULL":50,"DZ_CARS":50}
+const CATALOGS = ["DZ_MAP_FULL","DZ_CARS"]
 var cars = JSON.parse_string(FileAccess.get_file_as_string("res://data/cars.json"))
 var wilayas = JSON.parse_string(FileAccess.get_file_as_string("res://data/wilayas.json"))
 var owned = []
@@ -7,7 +7,7 @@ var conditions = ["Starter","Starter","Starter","Finish Houma Sprint","Finish Gr
 
 func _init():
 	if OS.is_debug_build():
-		for item in PRICES:
+		for item in CATALOGS:
 			if ("--"+item) in OS.get_cmdline_user_args(): owned.append(item)
 
 func contains(row):
@@ -15,6 +15,7 @@ func contains(row):
 
 func available(i,d):
 	if i>=10: return contains(cars[i])
+	if cars[i].id in d.owned_cars: return true
 	return [true,true,true,d.best.has("0"),d.best.has("4"),d.repairs.size()>=3,d.best.has("1"),d.best.has("2"),d.best.has("3"),d.views.size()>=3][i]
 
 func index(id):

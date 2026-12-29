@@ -1,7 +1,9 @@
 config_version=5
 [application]
 config/name="Droub DZ"
-config/version="0.1.1"
+config/icon="res://art/droub.svg"
+config/description="Bouira | من الحومة للقمّة"
+config/version="0.1.2"
 run/main_scene="res://boot.tscn"
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0.063, 0.098, 0.14, 1)
